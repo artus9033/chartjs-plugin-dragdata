@@ -14,6 +14,24 @@ import {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 
+let unsupportedDataPointShapeWarned = false;
+
+/**
+ * Checks whether the data point is an object that uses neither the `x` nor the `y` key, e.g. `{ X: 1, Y: 2 }`
+ * or `{ time: 1, percentage: 2 }` (data points relying on the chart.js `parsing` option), which the plugin
+ * cannot update yet - such data points must not be dragged, as the plugin would otherwise replace the
+ * object with a scalar value.
+ */
+function isUnsupportedObjectDataPoint(dataPoint: unknown): boolean {
+	return (
+		typeof dataPoint === "object" &&
+		dataPoint !== null &&
+		!Array.isArray(dataPoint) &&
+		(dataPoint as Record<string, unknown>).x === undefined &&
+		(dataPoint as Record<string, unknown>).y === undefined
+	);
+}
+
 export function dragStartCallback<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,
@@ -58,6 +76,20 @@ export function dragStartCallback<TType extends ChartType>(
 		const dataset = chartInstance.data.datasets[datasetIndex];
 		const datasetMeta = chartInstance.getDatasetMeta(datasetIndex);
 		let curValue = dataset.data[index];
+
+		if (isUnsupportedObjectDataPoint(curValue)) {
+			if (!unsupportedDataPointShapeWarned) {
+				unsupportedDataPointShapeWarned = true;
+
+				console.warn(
+					"[chartjs-plugin-dragdata] Object data points must use the `x` / `y` keys to be draggable; custom keys (chart.js `parsing` option) are not supported yet, see https://github.com/artus9033/chartjs-plugin-dragdata/issues/124",
+				);
+			}
+
+			state.element = null;
+			return;
+		}
+
 		// get the id of the datasets scale
 		state.xAxisID = datasetMeta.xAxisID!;
 		state.yAxisID = datasetMeta.yAxisID!;

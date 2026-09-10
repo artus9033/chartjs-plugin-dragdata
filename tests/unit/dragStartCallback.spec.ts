@@ -23,6 +23,51 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 )
 	? describe
 	: describe.skip)("dragStartCallback", () => {
+	describe("line chart with object data points using unsupported keys", () => {
+		let chartInstance: TChart<"line">;
+		const originalData = [
+			{ X: 46, Y: 30 },
+			{ X: 47, Y: 31 },
+		];
+
+		beforeEach(() => {
+			chartInstance = setupChartInstance("line", undefined, {
+				chartData: {
+					labels: ["A", "B"],
+					datasets: [{ data: originalData as any }],
+				} as any,
+			});
+
+			chartInstance.getElementsAtEventForMode = jest.fn(
+				() => DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE,
+			);
+
+			Chart.register(ChartJSDragDataPlugin);
+		});
+
+		afterEach(() => {
+			jest.restoreAllMocks();
+			jest.clearAllMocks();
+		});
+
+		it("dragStartCallback should not grab a data point whose object shape is unsupported & should warn about it", () => {
+			const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+			dragStartCallback({} as any, chartInstance);
+
+			expect(
+				ChartJSDragDataPlugin.statesStore.get(chartInstance.id)?.element,
+			).toBe(null);
+			expect(chartInstance.data.datasets[0].data).toStrictEqual(originalData);
+			expect(warnSpy).toHaveBeenCalledTimes(1);
+			expect(warnSpy.mock.calls[0][0]).toContain("parsing");
+
+			// the warning should be logged only once
+			dragStartCallback({} as any, chartInstance);
+			expect(warnSpy).toHaveBeenCalledTimes(1);
+		});
+	});
+
 	describe("line chart with custom interaction mode", () => {
 		let chartInstance: TChart<"line">;
 		let interactionMode: InteractionMode;
