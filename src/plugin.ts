@@ -1,9 +1,234 @@
 import { Chart, Plugin as ChartPlugin } from "chart.js";
-import { drag } from "d3-drag";
-import { select } from "d3-selection";
 
 import { DragDataState } from "./types";
 import * as util from "./util";
+
+/**
+ * The time (in ms) after a touch gesture ends during which emulated mouse events fired by
+ * the browser (as a compatibility measure) are ignored, so that a single touch does not start
+ * two drag gestures.
+ */
+const TOUCH_ENDING_MOUSE_EVENTS_SUPPRESSION_TIME_MS = 500;
+
+/**
+ * Stops the event from propagating further and prevents its default action.
+ */
+function suppressEvent(event: Event) {
+	event.preventDefault();
+	event.stopImmediatePropagation();
+}
+
+/**
+ * Registers the drag listeners for the given chart, mirroring the behaviour that d3-drag used
+ * to provide: mouse gestures are started on the canvas, but tracked on the window so that
+ * dragging continues even when the cursor leaves the canvas; touch gestures are tracked
+ * on the canvas itself. Only a single gesture (the first pointer / touch) is tracked at a time.
+ *
+ * @param chartInstance the chart instance to bind the listeners for
+ * @param state the drag data state object of that chart
+ * @returns a function that unbinds all listeners registered by this function
+ */
+function bindDragListeners(
+	chartInstance: Chart,
+	state: DragDataState,
+): () => void {
+	const canvas = chartInstance.canvas;
+	const view: (Window & typeof globalThis) | null =
+		canvas.ownerDocument?.defaultView ?? null;
+
+	// prevent the browser from scrolling / highlighting the canvas on touch devices
+	const prevTouchAction = canvas.style.touchAction,
+		prevTapHighlightColor = (canvas.style as any).webkitTapHighlightColor;
+	canvas.style.touchAction = "none";
+	(canvas.style as any).webkitTapHighlightColor = "rgba(0,0,0,0)";
+
+	let mouseGestureActive = false,
+		mouseMoved = false,
+		mouseDownX = 0,
+		mouseDownY = 0,
+		prevUserSelect: string | undefined = undefined,
+		touchEndingTimeout: ReturnType<typeof setTimeout> | undefined = undefined,
+		activeTouchIdentifier: number | null = null;
+
+	/** Prevents text selection & native drag-and-drop while a mouse gesture is active */
+	function disableSelection() {
+		if (!view) return;
+
+		view.addEventListener("dragstart", suppressEvent, { capture: true });
+		view.addEventListener("selectstart", suppressEvent, { capture: true });
+
+		const root = view.document.documentElement;
+		prevUserSelect = root.style.userSelect;
+		root.style.userSelect = "none";
+	}
+
+	function restoreSelection() {
+		if (!view) return;
+
+		view.removeEventListener("dragstart", suppressEvent, { capture: true });
+		view.removeEventListener("selectstart", suppressEvent, { capture: true });
+
+		if (prevUserSelect !== undefined) {
+			view.document.documentElement.style.userSelect = prevUserSelect;
+			prevUserSelect = undefined;
+		}
+	}
+
+	/** Suppresses the click event that the browser fires right after a mouse gesture that moved the cursor */
+	function suppressUpcomingClick() {
+		if (!view) return;
+
+		view.addEventListener("click", suppressEvent, { capture: true });
+
+		setTimeout(() => {
+			view.removeEventListener("click", suppressEvent, { capture: true });
+		}, 0);
+	}
+
+	function onMouseDown(event: MouseEvent) {
+		// ignore: emulated mouse events after a touch gesture, non-primary buttons, ctrl-clicks (context menu on macOS),
+		// and a mousedown while another gesture is still active
+		if (
+			touchEndingTimeout !== undefined ||
+			event.ctrlKey ||
+			event.button !== 0 ||
+			mouseGestureActive ||
+			activeTouchIdentifier !== null ||
+			!view
+		) {
+			return;
+		}
+
+		mouseGestureActive = true;
+		mouseMoved = false;
+		mouseDownX = event.clientX;
+		mouseDownY = event.clientY;
+
+		view.addEventListener("mousemove", onMouseMove, { capture: true });
+		view.addEventListener("mouseup", onMouseUp, { capture: true });
+		disableSelection();
+
+		util.dragStartCallback(event, chartInstance, state);
+	}
+
+	function onMouseMove(event: MouseEvent) {
+		suppressEvent(event);
+
+		if (!mouseMoved) {
+			mouseMoved = event.clientX !== mouseDownX || event.clientY !== mouseDownY;
+		}
+
+		util.updateData(event, chartInstance, state);
+	}
+
+	function endMouseGesture() {
+		if (!mouseGestureActive) return;
+
+		mouseGestureActive = false;
+
+		view?.removeEventListener("mousemove", onMouseMove, { capture: true });
+		view?.removeEventListener("mouseup", onMouseUp, { capture: true });
+		restoreSelection();
+	}
+
+	function onMouseUp(event: MouseEvent) {
+		suppressEvent(event);
+
+		endMouseGesture();
+
+		if (mouseMoved) {
+			suppressUpcomingClick();
+		}
+
+		util.dragEndCallback(event, chartInstance, state);
+	}
+
+	function findActiveTouch(event: TouchEvent): Touch | undefined {
+		for (let i = 0; i < event.changedTouches.length; i++) {
+			const touch = event.changedTouches.item(i);
+
+			if (touch?.identifier === activeTouchIdentifier) {
+				return touch;
+			}
+		}
+
+		return undefined;
+	}
+
+	function onTouchStart(event: TouchEvent) {
+		// only a single touch gesture is tracked at a time
+		if (activeTouchIdentifier !== null || mouseGestureActive) return;
+
+		const touch = event.changedTouches.item(0);
+		if (!touch) return;
+
+		activeTouchIdentifier = touch.identifier;
+
+		if (touchEndingTimeout !== undefined) {
+			clearTimeout(touchEndingTimeout);
+			touchEndingTimeout = undefined;
+		}
+
+		util.dragStartCallback(event, chartInstance, state);
+	}
+
+	function onTouchMove(event: TouchEvent) {
+		if (activeTouchIdentifier === null || !findActiveTouch(event)) return;
+
+		// prevent scrolling while dragging
+		event.preventDefault();
+
+		util.updateData(event, chartInstance, state);
+	}
+
+	function endTouchGesture() {
+		activeTouchIdentifier = null;
+
+		// suppress emulated mouse events following the touch gesture
+		if (touchEndingTimeout !== undefined) {
+			clearTimeout(touchEndingTimeout);
+		}
+		touchEndingTimeout = setTimeout(() => {
+			touchEndingTimeout = undefined;
+		}, TOUCH_ENDING_MOUSE_EVENTS_SUPPRESSION_TIME_MS);
+	}
+
+	function onTouchEnd(event: TouchEvent) {
+		if (activeTouchIdentifier === null || !findActiveTouch(event)) return;
+
+		endTouchGesture();
+
+		util.dragEndCallback(event, chartInstance, state);
+	}
+
+	canvas.addEventListener("mousedown", onMouseDown);
+	canvas.addEventListener("touchstart", onTouchStart, { passive: true });
+	canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+	canvas.addEventListener("touchend", onTouchEnd);
+	canvas.addEventListener("touchcancel", onTouchEnd);
+
+	return function unbindDragListeners() {
+		canvas.removeEventListener("mousedown", onMouseDown);
+		canvas.removeEventListener("touchstart", onTouchStart);
+		canvas.removeEventListener("touchmove", onTouchMove);
+		canvas.removeEventListener("touchend", onTouchEnd);
+		canvas.removeEventListener("touchcancel", onTouchEnd);
+
+		endMouseGesture();
+		activeTouchIdentifier = null;
+
+		if (touchEndingTimeout !== undefined) {
+			clearTimeout(touchEndingTimeout);
+			touchEndingTimeout = undefined;
+		}
+
+		canvas.style.touchAction = prevTouchAction;
+		(canvas.style as any).webkitTapHighlightColor = prevTapHighlightColor;
+	};
+}
+
+/** Stores functions unbinding the drag listeners of each chart, keyed by the chart instance */
+const unbindListenersStore = new WeakMap<Chart, () => void>();
 
 const ChartJSDragDataPlugin = {
 	id: "dragdata",
@@ -26,16 +251,9 @@ const ChartJSDragDataPlugin = {
 
 		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, state);
 
-		select(chartInstance.canvas).call(
-			drag<HTMLCanvasElement, unknown>()
-				.container(chartInstance.canvas)
-				.on("start", (e) =>
-					util.getElement(e.sourceEvent, chartInstance, state),
-				)
-				.on("drag", (e) => util.updateData(e.sourceEvent, chartInstance, state))
-				.on("end", (e) =>
-					util.dragEndCallback(e.sourceEvent, chartInstance, state),
-				),
+		unbindListenersStore.set(
+			chartInstance,
+			bindDragListeners(chartInstance, state),
 		);
 	},
 	beforeEvent(chartInstance) {
@@ -46,6 +264,11 @@ const ChartJSDragDataPlugin = {
 
 			return false;
 		}
+	},
+	beforeDestroy(chartInstance) {
+		// note: the canvas is still available in beforeDestroy, but not in afterDestroy
+		unbindListenersStore.get(chartInstance)?.();
+		unbindListenersStore.delete(chartInstance);
 	},
 	afterDestroy(chartInstance) {
 		ChartJSDragDataPlugin.statesStore.delete(chartInstance.id);

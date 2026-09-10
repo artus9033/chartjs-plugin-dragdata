@@ -14,7 +14,7 @@ import {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 
-export function getElement<TType extends ChartType>(
+export function dragStartCallback<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,
 	state: DragDataState | undefined = ChartJSDragDataPlugin.statesStore.get(

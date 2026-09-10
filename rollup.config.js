@@ -22,24 +22,13 @@ const banner = `/*!
  * @param {import("rollup").ModuleFormat} options.format the format of the output module
  * @param {boolean} options.terse whether to run terser plugin
  * @param {boolean} options.bTestBuild whether to run istanbul plugin (if true) for coverage or to strip testing exports (if false)
- * @param {boolean} options.bBundleD3 whether to bundle D3 plugins or to reference them as externals
  * @returns {import('rollup').RollupOptions} the built options
  */
-function bundleDragDataPlugin({
-	file,
-	format,
-	terse,
-	bTestBuild = false,
-	bBundleD3 = true,
-}) {
+function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
 	/** @type {import('rollup').RollupOptions} */
 	const customOptions = {
 		input: "src/index.ts",
-		external: [
-			"chart.js",
-			"chart.js/helpers",
-			...(bBundleD3 ? [] : ["d3-drag", "d3-selection"]),
-		],
+		external: ["chart.js", "chart.js/helpers"],
 		output: {
 			exports: "named",
 			banner,
@@ -113,7 +102,7 @@ const config = [
 		terse: true,
 	}),
 
-	// bundle for E2E testing: istanbul + bundled D3 (for browser)
+	// bundle for E2E testing: istanbul (for browser)
 	bundleDragDataPlugin({
 		file: pkg.main
 			.replace(".js", "-test-browser.js")
@@ -123,13 +112,12 @@ const config = [
 		bTestBuild: true,
 	}),
 
-	// bundle for unit/integration testing: istanbul + external D3
+	// bundle for unit/integration testing: istanbul
 	bundleDragDataPlugin({
 		file: pkg.main.replace(".js", "-test.js").replace("dist/", "dist/test/"),
 		format: "es",
 		terse: false,
 		bTestBuild: true,
-		bBundleD3: false,
 	}),
 ];
 

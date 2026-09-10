@@ -114,7 +114,7 @@ export type UnitTestCategory =
 	| "checkDraggingConfiguration"
 	| "clipValue"
 	| "applyMagnet"
-	| "getElement"
+	| "dragStartCallback"
 	| "plugin"
 	| "dragEndCallback"
 	| "updateData";

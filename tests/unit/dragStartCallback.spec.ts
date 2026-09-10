@@ -6,7 +6,7 @@ import {
 } from "chart.js";
 
 import ChartJSDragDataPlugin, {
-	getElement,
+	dragStartCallback,
 } from "../../dist/test/chartjs-plugin-dragdata-test";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { maxValueCustomMode, setupChartInstance } from "./__utils__/utils";
@@ -19,10 +19,10 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 (isTestsConfigWhitelistItemAllowed(
 	"unit",
 	"whitelistedTestCategories",
-	"getElement",
+	"dragStartCallback",
 )
 	? describe
-	: describe.skip)("getElement", () => {
+	: describe.skip)("dragStartCallback", () => {
 	describe("line chart with custom interaction mode", () => {
 		let chartInstance: TChart<"line">;
 		let interactionMode: InteractionMode;
@@ -57,10 +57,10 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 			jest.clearAllMocks(); // clear mocks
 		});
 
-		it("getElement should properly call getElementsAtEventForMode & select first returned point", () => {
+		it("dragStartCallback should properly call getElementsAtEventForMode & select first returned point", () => {
 			const evtMock = {} as any;
 
-			getElement(evtMock, chartInstance);
+			dragStartCallback(evtMock, chartInstance);
 
 			expect(
 				chartInstance.getElementsAtEventForMode,
@@ -76,10 +76,10 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 			).toBe(DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE[0]);
 		});
 
-		it("getElement should result in selecting null if callback returns false", () => {
+		it("dragStartCallback should result in selecting null if callback returns false", () => {
 			const evtMock = {} as any;
 
-			getElement(evtMock, chartInstance, (() => false) as any);
+			dragStartCallback(evtMock, chartInstance, (() => false) as any);
 
 			expect(
 				chartInstance.getElementsAtEventForMode,

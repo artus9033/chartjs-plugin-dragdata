@@ -18,9 +18,9 @@ A plugin for Chart.js that makes data points draggable. Supports touch events & 
 ### Table of contents
 
 - [chartjs-plugin-dragdata.js](#chartjs-plugin-dragdatajs)
-    - [Table of contents](#table-of-contents)
-    - [Chart.js version compatibility](#chartjs-version-compatibility)
-    - [Online demos](#online-demos)
+  - [Table of contents](#table-of-contents)
+  - [Chart.js version compatibility](#chartjs-version-compatibility)
+  - [Online demos](#online-demos)
   - [Installation](#installation)
     - [npm](#npm)
     - [yarn](#yarn)

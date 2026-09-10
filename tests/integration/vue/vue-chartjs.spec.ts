@@ -5,6 +5,7 @@ import { cleanup, render } from "@testing-library/vue";
 import { ChartOptions } from "chart.js/auto";
 import { Line } from "vue-chartjs";
 
+import ChartJSDragDataPlugin from "../../../dist/test/chartjs-plugin-dragdata-test";
 import {
 	JestTestChartOptions,
 	genericChartScenarioBase,
@@ -21,6 +22,8 @@ afterEach(() => {
 			props: {
 				data: genericChartScenarioBase.configuration.data,
 				options: JestTestChartOptions as ChartOptions<"line">,
+				// @ts-expect-error
+				plugins: [ChartJSDragDataPlugin],
 			},
 		});
 

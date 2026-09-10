@@ -24,7 +24,6 @@ const config: Config = {
 		],
 		"^.+\\.vue$": "@vue/vue3-jest",
 	},
-	transformIgnorePatterns: ["node_modules/(?!d3-*)"],
 	testEnvironment: "jsdom",
 	testEnvironmentOptions: {
 		customExportConditions: ["node", "node-addons"],
