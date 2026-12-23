@@ -30,6 +30,7 @@
 		"test": "pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",
 		"test:unit": "vitest run --project unit --coverage --coverage.reportsDirectory=coverage/unit",
 		"test:integration": "vitest run --project integration --coverage --coverage.reportsDirectory=coverage/integration",
+		"test:watch": "vitest",
 		"test:e2e": "pnpm run test:e2e:base && pnpm run test:e2e:posttest",
 		"test:e2e:base": "playwright test",
 		"test:e2e:ui": "pnpm run test:e2e:base --ui && pnpm run test:e2e:posttest",
