@@ -324,7 +324,8 @@ If you make changes to the source files, don't forget to:
 
 - `pnpm run build` to build the library (outputs will be written to `dist/`) or `pnpm run build:watch` to run the rollup packager in watch mode and build the library each time the source files change
 - `pnpm run build:pages` or `pnpm run build:pages:watch` to build the demo & E2E test pages files; outputs will be written to `pages/dist-demos/` for demos, and to `/pages/dist-e2e` for E2E tests (the latter ones containing `eval`-using code for injecting data from Playwright)
-- run unit, integration & E2E tests with `pnpm run test` (or separately with `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run test:e2e`); each of the three writes its own coverage report to `coverage/<unit|integration|e2e>/lcov-report/index.html` (they are merged by Codecov in CI)
+- run unit, integration & E2E tests with `pnpm run test` (or separately with `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run test:e2e`); note that `test:e2e` on its own does not rebuild the bundle & the pages that the E2E tests open, so run `pnpm run build` & `pnpm run build:pages` first
+- add or update tests for your changes - see [tests/README.md](tests/README.md) for how the test suite is organized, how to run a subset of tests & how coverage is collected
 - if your changes do change the chart's appearance after performing some interaction, update snapshots by running the command `pnpm run test:e2e:updateSnapshots`
 - run `pnpm run check` before pushing: it type-checks, lints, runs knip, builds & runs the unit & integration tests, stopping at the first failure (lefthook runs it on `git push` as well); `pnpm run check:all` additionally runs the E2E tests on Chrome
 - manually test your changes to ensure that they do work and don't break existing features
@@ -344,6 +345,15 @@ The build command comes in four variants (unit & integration tests run on the so
 - `build:no-coverage` which works like `build`, but does not instrument the test bundle, which may sometimes be helpful when you alter the code and encounter an error when running tests, making the result bundle not contain rubbish code injected by Istanbul
 - `build:watch` which works as `build`, but watches source files for changes and triggers a rebuild whenever they change
 - `build:watch:no-coverage` which works like a mix of `build:watch` and `build:no-coverage`
+
+Scripts for testing (see [tests/README.md](tests/README.md) for details):
+
+- `test` which builds everything & runs all tests; each layer writes its coverage report to `coverage/<unit|integration|e2e>/`
+- `test:unit` & `test:integration` which run a single layer of tests with Vitest; extra arguments are passed to it, e.g. `pnpm run test:unit getElement`
+- `test:e2e` which runs the E2E tests with Playwright
+- `test:watch` which runs unit & integration tests in Vitest's watch mode
+- `test:e2e:ui` & `test:e2e:headed` which run E2E tests in Playwright's UI mode / in a visible browser window
+- `test:e2e:updateSnapshots` which runs E2E tests & updates screenshot snapshots
 
 Scripts for linting are also provided:
 
