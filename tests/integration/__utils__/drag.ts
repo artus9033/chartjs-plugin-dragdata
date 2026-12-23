@@ -1,0 +1,120 @@
+/// <reference types="vitest/jsdom" />
+import { fireEvent } from "@testing-library/dom";
+
+import type { Chart as TChart } from "chart.js";
+
+/** any chart, regardless of its type & data */
+type Chart = TChart<any, any, any>;
+
+/** a convenient canvas size (in pixels) for non-responsive test charts; large enough for pixel-accurate dragging */
+export const CHART_CANVAS_SIZE_PX = 400;
+
+/** Identifies a single data point: its dataset index & its index inside that dataset */
+export type DataPointLocator = { datasetIndex: number; index: number };
+
+/** A drag target given in chart values; an omitted coordinate means "keep the cursor where the point is" */
+export type DragTarget = { x?: number; y?: number };
+
+/**
+ * jsdom does not lay out elements, so `getBoundingClientRect()` returns a 0x0 rect for every element.
+ * Chart.js uses that rect to translate the cursor position of mouse events to canvas pixels,
+ * so we stub it with a rect positioned at (0, 0) & matching the chart's size.
+ *
+ * Use non-responsive charts (`options.responsive: false`) so that their size is not 0x0 as well.
+ */
+export function makeCanvasMeasurable(chart: Chart) {
+	const { width, height } = chart;
+
+	chart.canvas.getBoundingClientRect = () =>
+		({
+			x: 0,
+			y: 0,
+			left: 0,
+			top: 0,
+			right: width,
+			bottom: height,
+			width,
+			height,
+			toJSON() {},
+		}) as DOMRect;
+}
+
+/** Returns the position of the data point's element on the canvas, in pixels */
+export function getDataPointPixelPosition(
+	chart: Chart,
+	{ datasetIndex, index }: DataPointLocator,
+) {
+	const { x, y } = chart.getDatasetMeta(datasetIndex).data[index];
+
+	return { x, y };
+}
+
+/**
+ * Simulates the user dragging a data point with the mouse: presses the mouse button over the point,
+ * moves the cursor to `target` (given in chart values) & releases the button.
+ *
+ * The events are dispatched the way a browser would: `mousedown` on the canvas, `mousemove` & `mouseup`
+ * on the window (as the cursor may leave the canvas during a drag).
+ *
+ * @param chart the chart, which must have been made measurable with {@link makeCanvasMeasurable}
+ * @param point the dragged data point
+ * @param target the drag destination in chart values, e.g. `{ y: 15 }` to drag the point vertically to y = 15
+ * @param options.moves the number of intermediate `mousemove` events to dispatch (at least 1)
+ */
+export function dragDataPoint(
+	chart: Chart,
+	point: DataPointLocator,
+	target: DragTarget,
+	{ moves = 1 }: { moves?: number } = {},
+) {
+	const start = getDataPointPixelPosition(chart, point);
+	const end = {
+		x:
+			target.x === undefined
+				? start.x
+				: chart.scales.x.getPixelForValue(target.x),
+		y:
+			target.y === undefined
+				? start.y
+				: chart.scales.y.getPixelForValue(target.y),
+	};
+
+	dragBetweenPixels(chart, start, end, { moves });
+}
+
+/**
+ * Simulates a mouse drag between two positions on the canvas, given in canvas pixels.
+ * @see dragDataPoint for dragging a data point to a position given in chart values
+ */
+export function dragBetweenPixels(
+	chart: Chart,
+	start: { x: number; y: number },
+	end: { x: number; y: number },
+	{ moves = 1 }: { moves?: number } = {},
+) {
+	const mouseEventInit = (x: number, y: number) => ({
+		clientX: x,
+		clientY: y,
+		button: 0,
+		bubbles: true,
+		cancelable: true,
+		// the Window instance (D3 listens to it for moves): in Vitest's jsdom environment the global `window` is not one
+		view: jsdom.window,
+	});
+
+	fireEvent.mouseDown(chart.canvas, mouseEventInit(start.x, start.y));
+
+	for (let step = 1; step <= moves; step++) {
+		const progress = step / moves;
+
+		fireEvent.mouseMove(
+			window,
+			mouseEventInit(
+				start.x + (end.x - start.x) * progress,
+				start.y + (end.y - start.y) * progress,
+			),
+		);
+	}
+
+	fireEvent.mouseUp(window, mouseEventInit(end.x, end.y));
+}

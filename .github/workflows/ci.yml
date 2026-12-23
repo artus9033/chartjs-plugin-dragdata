@@ -80,7 +80,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   chartjs-3-compatibility:
-    name: Run unit tests against Chart.js 3
+    name: Run tests against Chart.js 3
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -97,6 +97,9 @@ jobs:
       - name: Install Chart.js 3
         run: pnpm add --save-dev chart.js@3.9.1
 
-      # the integration tests need react-chartjs-2 & vue-chartjs, which only support Chart.js 4
       - name: Run unit tests
         run: pnpm run test:unit
+
+      # without the React & Vue ones: react-chartjs-2 & vue-chartjs only support Chart.js 4
+      - name: Run Chart.js integration tests
+        run: pnpm run test:integration tests/integration/chartjs

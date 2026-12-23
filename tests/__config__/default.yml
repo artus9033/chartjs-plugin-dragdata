@@ -4,6 +4,9 @@ unit: # unit tests
   # empty whitelist by default - include all available
   whitelistedTestedChartTypes: # if non-empty, tests will be run only against these types of charts
   # empty whitelist by default - include all available
+integration: # integration tests
+  whitelistedIntegrations: # if non-empty, only these integrations (chartjs, react, vue) will be tested
+  # empty whitelist by default - include all available
 e2e: # end-to-end tests
   whitelistedBrowsers: # the browsers to be used for running tests inside (in playwright.config.ts)
   # empty whitelist by default - include all available
