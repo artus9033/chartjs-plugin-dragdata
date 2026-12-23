@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	type AxisDraggingConfiguration,
 	type DragDataEvent,
-	type PluginConfiguration,
 	calcCartesian,
 	getElement,
 } from "../../../src";
@@ -386,12 +385,13 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 
 				// below it block is a false-positive for eslint, as it uses assertPointsEqual, which in fact asserts with expect()
 				// eslint-disable-next-line vitest/expect-expect
-				it("should not drag x-axis if dragX is false", () => {
-					(
-						chartInstance.config.options!.plugins!
-							.dragData as PluginConfiguration
-					).dragX = false;
-
+				it("should not drag x-axis if x-axis dragging is disabled", () => {
+					// move the cursor on both axes away from the data point, so that an unwanted x change would be detected
+					setEventX(
+						event,
+						eventType,
+						(testDataPoint.x + 2) * PX_TO_VALUE_X_DIVISOR,
+					);
 					setEventY(event, eventType, DEFAULT_TEST_CHART_INSTANCE_WIDTH);
 
 					const result = calcCartesian(
@@ -401,7 +401,10 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 							testDataPoint,
 							(chartInstance.config as ChartConfiguration).type,
 						),
-						DEFAULT_DRAGGING_CONFIGURATION,
+						{
+							xAxisDraggingDisabled: true,
+							yAxisDraggingDisabled: false,
+						},
 					);
 
 					assertPointsEqual({
@@ -414,36 +417,49 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					});
 				});
 
-				// below it block is a false-positive for eslint, as it uses assertPointsEqual, which in fact asserts with expect()
-				// eslint-disable-next-line vitest/expect-expect
-				it("should not drag y-axis if dragY is false", () => {
-					(
-						chartInstance.config.options!.plugins!
-							.dragData as PluginConfiguration
-					).dragY = false;
+				// BUG: floating bars ignore yAxisDraggingDisabled - one of the bar's edges always follows the cursor
+				(isFloatingBar ? it.fails : it)(
+					"should not drag y-axis if y-axis dragging is disabled",
+					() => {
+						// move the cursor on both axes away from the data point, so that an unwanted y change would be detected
+						setEventX(
+							event,
+							eventType,
+							(testDataPoint.x + 2) * PX_TO_VALUE_X_DIVISOR,
+						);
+						setEventY(
+							event,
+							eventType,
+							(testDataPoint.y + 5) * PX_TO_VALUE_Y_DIVISOR,
+						);
 
-					const result = calcCartesian(
-						event,
-						chartInstance,
-						dataPointCompatFromPoint2D(
-							testDataPoint,
-							(chartInstance.config as ChartConfiguration).type,
-						),
-						{
-							xAxisDraggingDisabled: false,
-							yAxisDraggingDisabled: true,
-						},
-					);
+						const result = calcCartesian(
+							event,
+							chartInstance,
+							dataPointCompatFromPoint2D(
+								testDataPoint,
+								(chartInstance.config as ChartConfiguration).type,
+							),
+							{
+								xAxisDraggingDisabled: false,
+								yAxisDraggingDisabled: true,
+							},
+						);
 
-					assertPointsEqual({
-						expected: {
-							x: getEventX(event, eventType) / PX_TO_VALUE_X_DIVISOR, // x should be changed
-							y: testDataPoint.y, // y should be unchanged
-						},
-						actual: result as Point,
-						indexAxis: chartInstance.config.options!.indexAxis!,
-					});
-				});
+						assertPointsEqual({
+							expected: {
+								// x should be changed, except for vertical bars, which cannot be dragged along their category axis
+								x:
+									chartType === "bar"
+										? testDataPoint.x
+										: getEventX(event, eventType) / PX_TO_VALUE_X_DIVISOR,
+								y: testDataPoint.y, // y should be unchanged
+							},
+							actual: result as Point,
+							indexAxis: chartInstance.config.options!.indexAxis!,
+						});
+					},
+				);
 			});
 		}
 	}

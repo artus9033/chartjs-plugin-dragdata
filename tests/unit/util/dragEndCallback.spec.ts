@@ -48,21 +48,57 @@ const rAxisID = "y";
 		expect(callback).not.toHaveBeenCalled();
 	});
 
-	it("should re-enable the tooltip animation", () => {
+	it("should restore the tooltip animation setting saved when the drag started", () => {
+		const savedTooltipAnimation = { duration: 123 };
 		chartInstance.config.options = {
 			plugins: {
-				tooltip: { animation: {} },
+				// the animation is disabled by getElement when the drag starts
+				tooltip: { animation: false },
 			},
 		};
+		ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!.eventSettings =
+			savedTooltipAnimation;
 
 		const chartUpdateFunctionSpy = vi.spyOn(chartInstance, "update");
 
 		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
-		expect(chartInstance.config.options.plugins?.tooltip?.animation).toBe(
-			ChartJSDragDataPlugin.statesStore.get(chartInstance.id)?.eventSettings,
-		);
 
+		expect(chartInstance.config.options.plugins?.tooltip?.animation).toBe(
+			savedTooltipAnimation,
+		);
 		expect(chartUpdateFunctionSpy).toHaveBeenCalledWith("none");
+	});
+
+	it("should end the drag without calling onDragEnd when no point was being dragged", () => {
+		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, {
+			...ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!,
+			element: null,
+			isDragging: true,
+			curIndex: 1,
+		});
+
+		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+		expect(callback).not.toHaveBeenCalled();
+		expect(
+			ChartJSDragDataPlugin.statesStore.get(chartInstance.id),
+		).toMatchObject({ isDragging: false, curIndex: undefined });
+	});
+
+	// regression test for https://github.com/artus9033/chartjs-plugin-dragdata/issues/163
+	it("should apply the magnet even if onDragEnd is not configured", () => {
+		const magnetTo = vi.fn(() => 42);
+		chartInstance.options.plugins!.dragData = { magnet: { to: magnetTo } };
+		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, {
+			...ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!,
+			element: { datasetIndex: 0, index: 1, element: {} as any },
+			isDragging: true,
+		});
+
+		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+		expect(magnetTo).toHaveBeenCalledOnce();
+		expect(chartInstance.data.datasets[0].data[1]).toBe(42);
 	});
 
 	for (const withMagnet of [true, false]) {
