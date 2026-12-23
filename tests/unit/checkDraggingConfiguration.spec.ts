@@ -201,12 +201,14 @@ const xAxisID = "x",
 		);
 	});
 
-	it("does not enable x-axis dragging when per-axis option is set to false and overrides enabled plugin option for x-axis", () => {
-		chartInstance.config.options!.scales![xAxisID]!.dragData = false;
+	it("enables x-axis dragging via the per-axis option even when dragX is not set in plugin options", () => {
+		(chartInstance.options.plugins!.dragData as PluginConfiguration).dragX =
+			undefined as any;
+		chartInstance.config.options!.scales![xAxisID]!.dragData = true;
 
 		const expectedConfig = {
 			...TEST_SETUP_DEFAULT_CONFIG,
-			xAxisDraggingDisabled: true,
+			xAxisDraggingDisabled: false,
 		};
 
 		expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual(
@@ -243,6 +245,23 @@ const xAxisID = "x",
 		const expectedConfig = {
 			...TEST_SETUP_DEFAULT_CONFIG,
 			xAxisDraggingDisabled: false,
+			yAxisDraggingDisabled: true,
+		};
+
+		expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual(
+			expectedConfig,
+		);
+		expect(checkDraggingConfiguration(chartInstance, 1, 3)).toEqual(
+			expectedConfig,
+		);
+	});
+
+	it("disables only y-axis dragging when dragY is false in plugin options", () => {
+		(chartInstance.options.plugins!.dragData as PluginConfiguration).dragY =
+			false;
+
+		const expectedConfig = {
+			...TEST_SETUP_DEFAULT_CONFIG,
 			yAxisDraggingDisabled: true,
 		};
 
