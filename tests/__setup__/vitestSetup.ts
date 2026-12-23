@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 
 import * as ChartJS from "chart.js/auto";
 import ResizeObserver from "resize-observer-polyfill";
-import { expect } from "vitest";
+import { afterEach, expect } from "vitest";
 
 import { customMatchers } from "./commonSetup";
 
@@ -12,3 +12,10 @@ expect.extend(customMatchers);
 globalThis.Chart = Object.assign(ChartJS.default, ChartJS);
 
 globalThis.ResizeObserver = ResizeObserver;
+
+// the plugin keeps a state object for every chart until the chart is destroyed
+afterEach(() => {
+	for (const chart of Object.values(ChartJS.Chart.instances)) {
+		chart.destroy();
+	}
+});
