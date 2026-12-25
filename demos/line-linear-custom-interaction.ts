@@ -2,8 +2,9 @@ import Chart, {
 	Interaction,
 	type InteractionModeFunction,
 } from "chart.js/auto";
+import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
 
-import "chartjs-plugin-dragdata";
+Chart.register(ChartJSDragDataPlugin);
 
 declare module "chart.js" {
 	interface InteractionModeMap {

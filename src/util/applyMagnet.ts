@@ -8,6 +8,8 @@ import type { ChartDataItemType, OptionalPluginConfiguration } from "../types";
  * @param datasetIndex the dataset index
  * @param index the data point index
  * @returns value after applying magnet or unchanged if not magnet is configured
+ *
+ * @internal
  */
 export function applyMagnet<TType extends ChartType>(
 	chartInstance: Chart<TType>,

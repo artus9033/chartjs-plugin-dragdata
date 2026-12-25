@@ -49,6 +49,8 @@ new Chart(canvas, {
 
 A `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says.
 
+With Chart.js 3, TypeScript rejects `dragData` on a data point if the data is annotated with a Chart.js type such as `ChartData<"scatter">`. Data written inside `new Chart()` is not affected.
+
 ## Axes
 
 By default, points move along the y-axis only. `dragX: true` adds the x-axis; `dragY: false` removes the y-axis.

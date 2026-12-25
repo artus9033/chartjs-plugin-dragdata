@@ -13,6 +13,7 @@ import { getCursorPosition } from "../getCursorPosition";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
 
+/** @internal */
 export function calcCartesian<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,

@@ -23,6 +23,17 @@ vi.mock("../../src/util", () => ({
 )
 	? describe
 	: describe.skip)("plugin", () => {
+	// runs before any test registers the plugin
+	(unitTestCategoryAllowed("pluginRegistration") ? test : it.skip)(
+		"plugin should not register itself globally upon import",
+		() => {
+			expect(ChartJSDragDataPlugin.id).toBe("dragdata");
+			expect(
+				Chart.registry.plugins.get(ChartJSDragDataPlugin.id),
+			).toBeUndefined();
+		},
+	);
+
 	for (const chartType of UNIT_TEST_CHART_TYPES) {
 		(isTestsConfigWhitelistItemAllowed(
 			"unit",
@@ -34,12 +45,15 @@ vi.mock("../../src/util", () => ({
 			let chartInstance: Chart<typeof chartType>;
 
 			beforeEach(() => {
-				chartInstance = setupChartInstance(chartType);
-
 				Chart.register(ChartJSDragDataPlugin);
+
+				chartInstance = setupChartInstance(chartType);
 			});
 
 			afterEach(() => {
+				// destroy the chart first, so that the plugin unbinds its listeners
+				chartInstance.destroy();
+				Chart.unregister(ChartJSDragDataPlugin);
 				vi.restoreAllMocks(); // undo spyOn() calls
 				vi.clearAllMocks(); // clear mocks
 			});
