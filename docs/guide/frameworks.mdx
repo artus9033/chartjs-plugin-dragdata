@@ -1,0 +1,81 @@
+---
+description: Use the plugin with react-chartjs-2 and vue-chartjs, and keep the state of your component in step with the dragged values.
+---
+
+# Frameworks
+
+With react-chartjs-2 and vue-chartjs, import the plugin once, as in [Getting started](./getting-started#usage); it need not be passed in the `plugins` prop. The two differ in what a drag does to the data you pass in.
+
+## React
+
+react-chartjs-2 hands your data arrays to Chart.js as they are, so a drag changes them in place and React does not notice. The next render that passes other data resets the chart to it. Keep the values in state and update it in `onDragEnd`:
+
+```tsx
+import { useState } from "react";
+
+import { Line } from "react-chartjs-2";
+
+import "chart.js/auto";
+import "chartjs-plugin-dragdata";
+
+export function VotesChart() {
+	const [votes, setVotes] = useState([12, 19, 3]);
+
+	return (
+		<Line
+			data={{
+				labels: ["Red", "Blue", "Yellow"],
+				// a copy, so that a drag does not change the state behind React's back
+				datasets: [{ label: "Votes", data: [...votes] }],
+			}}
+			options={{
+				plugins: {
+					dragData: {
+						onDragEnd: (event, datasetIndex, index, value) => {
+							const next = [...votes];
+							next[index] = value as number;
+							setVotes(next);
+						},
+					},
+				},
+			}}
+		/>
+	);
+}
+```
+
+## Vue
+
+vue-chartjs gives Chart.js a copy of your data, so a drag never changes the `data` you pass in. Write the value back in `onDragEnd`:
+
+```vue
+<script setup lang="ts">
+import type { ChartOptions } from "chart.js";
+import { computed, ref } from "vue";
+import { Line } from "vue-chartjs";
+
+import "chart.js/auto";
+import "chartjs-plugin-dragdata";
+
+const votes = ref([12, 19, 3]);
+
+const data = computed(() => ({
+	labels: ["Red", "Blue", "Yellow"],
+	datasets: [{ label: "Votes", data: votes.value }],
+}));
+
+const options: ChartOptions<"line"> = {
+	plugins: {
+		dragData: {
+			onDragEnd: (event, datasetIndex, index, value) => {
+				votes.value[index] = value as number;
+			},
+		},
+	},
+};
+</script>
+
+<template>
+	<Line :data="data" :options="options" />
+</template>
+```
