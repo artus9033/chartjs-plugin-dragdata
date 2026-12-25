@@ -58,8 +58,7 @@
 	},
 	"dependencies": {
 		"d3-drag": "^3.0.0",
-		"d3-selection": "^3.0.0",
-		"playwright-test-coverage": "^1.2.12"
+		"d3-selection": "^3.0.0"
 	},
 	"devDependencies": {
 		"@babel/core": "^7.29.21",
@@ -119,6 +118,7 @@
 		"nyc": "^18.0.0",
 		"open": "^11.0.4",
 		"playwright": "^1.66.1",
+		"playwright-test-coverage": "^1.2.12",
 		"prettier": "^3.10.3",
 		"react": "^19.3.1",
 		"react-chartjs-2": "^6.0.2",
