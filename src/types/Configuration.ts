@@ -78,15 +78,27 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	onDragEnd?: DragEventCallback<TType>;
 
 	/**
-	 * Snaps the value when a drag ends.
+	 * Snaps the value when a drag ends, or on every move with `applyDuringDrag`.
 	 *
 	 * @example
 	 * // snap to whole numbers
 	 * magnet: { to: (value) => Math.round(value as number) }
 	 */
 	magnet?: {
-		/** Receives the dragged data point and returns the one to store instead. */
+		/**
+		 * Receives the dragged data point and returns the one to store instead.
+		 *
+		 * With `applyDuringDrag` it must return its own result unchanged, as it is called on every move
+		 * and once more when the drag ends.
+		 */
 		to: (value: ChartDataItemType<TType>) => ChartDataItemType<TType>;
+
+		/**
+		 * Whether to snap the value on every move of a drag as well, before `onDrag` is called.
+		 *
+		 * @defaultValue `false`
+		 */
+		applyDuringDrag?: boolean;
 	};
 };
 
