@@ -88,6 +88,8 @@ function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
 				tsconfig: "./tsconfig.build.json",
 				compilerOptions: {
 					outDir: path.dirname(file),
+					// TS 6 defaults rootDir to the tsconfig's directory, which would emit typings to <outDir>/src
+					rootDir: "src",
 				},
 			}),
 		],
