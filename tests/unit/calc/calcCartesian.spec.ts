@@ -8,7 +8,7 @@ import {
 	calcCartesian,
 	getElement,
 } from "../../../src";
-import { genericChartScenarioBase } from "../../__data__/data";
+import { genericChartData } from "../../__data__/chart";
 import type { Point2DObject } from "../../__utils__/testTypes";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import type { TestEventType } from "../__fixtures__/mockedEventUtils";
@@ -55,16 +55,14 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 			chartType: "line",
 			chartSetupOptions: {
 				chartData: {
-					...genericChartScenarioBase.configuration.data,
-					datasets: genericChartScenarioBase.configuration.data.datasets.map(
-						(dataset) => ({
-							...dataset,
-							data: dataset.data.map((v) => ({
-								x: 0.5 * v,
-								y: v,
-							})),
-						}),
-					) as any,
+					...genericChartData,
+					datasets: genericChartData.datasets.map((dataset) => ({
+						...dataset,
+						data: dataset.data.map((v) => ({
+							x: 0.5 * v,
+							y: v,
+						})),
+					})) as any,
 				},
 			},
 			description: "data of shape Point2DObject[]",

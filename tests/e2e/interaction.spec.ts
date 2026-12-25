@@ -28,7 +28,7 @@ for (const disablePlugin of [false, true]) {
 	test.describe(`data dragging ${disablePlugin ? "disabled" : "enabled"}`, () => {
 		test.describe.configure({ mode: "parallel" });
 
-		describeEachChartType(function testGenerator(fileName, scenario) {
+		describeEachChartType(function testGenerator(demo, scenario) {
 			for (let draggableAxis of disablePlugin
 				? (["both"] satisfies AxisSpec[])
 				: ALL_AXES_SPECS) {
@@ -61,7 +61,7 @@ for (const disablePlugin of [false, true]) {
 
 											await setupE2ETest(
 												{
-													fileName,
+													demo,
 													disablePlugin,
 													draggableAxis,
 													magnet,

@@ -22,11 +22,11 @@ const ALL_ENABLER_LOCATION_SPECS: PluginEnablerLocationSpec[] = [
 
 test.describe.configure({ mode: "parallel" });
 
-describeEachChartType(function testGenerator(fileName, scenario) {
+describeEachChartType(function testGenerator(demo, scenario) {
 	test.describe.configure({ mode: "parallel" });
 
 	test.beforeEach("Setup page for test", async ({ page, isMobile }) => {
-		await setupE2ETest({ fileName, draggableAxis: "both" }, page, isMobile);
+		await setupE2ETest({ demo, draggableAxis: "both" }, page, isMobile);
 	});
 
 	for (const enablerLocationSpec of ALL_ENABLER_LOCATION_SPECS.filter(
