@@ -140,7 +140,7 @@ describeEachChartType(function testGenerator(fileName, scenario) {
 
 							window.testedChart.update("none");
 
-							// note: do not use signale here because this will be executed in browser context where this lib is not available
+							// note: this is executed in the browser context
 							console.log(
 								"Updated configuration:",
 								JSON.stringify(window.testedChart.config),

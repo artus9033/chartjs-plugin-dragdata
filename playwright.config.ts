@@ -4,17 +4,12 @@ import type { Project } from "@playwright/test";
 import { defineConfig, devices } from "@playwright/test";
 
 import path from "path";
-import { Signale } from "signale";
 
 import { isTestsConfigWhitelistItemAllowed } from "./tests/__utils__/testsConfig";
 import { hasGUI } from "./tests/e2e/__utils__/testHelpers";
 
-const signale = new Signale({
-	scope: "playwright.config.ts",
-});
-
 if (hasGUI()) {
-	signale.info(
+	console.info(
 		"Running in UI mode - testing will only happen on Chrome, regardless of YAML configuration",
 	);
 }

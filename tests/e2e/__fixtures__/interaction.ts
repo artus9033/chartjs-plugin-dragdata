@@ -68,7 +68,7 @@ export async function playwrightTestDrag({
 
 				if (hasGUI()) {
 					console.log(
-						`[playwrightTestDragSignale] Dragging ${dragStartPoint.toString()} -> ${dragDestPoint.toString()}`,
+						`Dragging ${dragStartPoint.toString()} -> ${dragDestPoint.toString()}`,
 					);
 				}
 
