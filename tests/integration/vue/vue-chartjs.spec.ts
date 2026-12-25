@@ -7,10 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Line } from "vue-chartjs";
 
 import ChartJSDragDataPlugin from "../../../src";
-import {
-	JsdomTestChartOptions,
-	genericChartScenarioBase,
-} from "../../__data__/data";
+import { JsdomTestChartOptions, genericChartData } from "../../__data__/chart";
 import { integrationAllowed } from "../__utils__";
 import {
 	CHART_CANVAS_SIZE_PX,
@@ -26,7 +23,7 @@ afterEach(() => {
 	it("renders chart canvas in the document", () => {
 		const wrapper = render(Line, {
 			props: {
-				data: genericChartScenarioBase.configuration.data,
+				data: genericChartData,
 				options: JsdomTestChartOptions as ChartOptions<"line">,
 				// @ts-expect-error the plugin is typed for every chart type, the prop accepts only Plugin<"line">
 				plugins: [ChartJSDragDataPlugin],
