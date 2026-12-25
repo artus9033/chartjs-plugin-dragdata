@@ -1,5 +1,4 @@
 import path from "path";
-import { Signale } from "signale";
 
 import type { TestChartTypes } from "../unit/__utils__/constants";
 import { configSources, getConfigValue } from "./configFiles";
@@ -8,10 +7,6 @@ import Whitelist from "./structures/Whitelist";
 import type { AxisSpec } from "./structures/axisSpec";
 import { ALL_AXES_SPECS } from "./structures/axisSpec";
 import type { DeepFinalPropertiesOf } from "./types";
-
-const signale = new Signale({
-	scope: "testsConfig.ts",
-});
 
 export function isSimpleWhitelistItemAllowed<T>(
 	whitelist: Whitelist<T> | undefined,
@@ -226,7 +221,7 @@ type ConfigSpec = {
 
 /** Prints the loaded configuration */
 export function showConfig(which?: Array<keyof TestsConfig>) {
-	signale.log(
+	console.log(
 		`Merged tests configuration from files ${configSources
 			.map((name) => path.basename(name))
 			.join(", ")}`,
@@ -251,7 +246,7 @@ export function showConfig(which?: Array<keyof TestsConfig>) {
 			},
 		] satisfies ConfigSpec[]
 	).filter(({ category }) => !which || which.includes(category))) {
-		signale.log(`Config for ${displayName} tests`);
+		console.log(`Config for ${displayName} tests`);
 
 		console.table(
 			Object.entries(configuration).map(([key, value]) => ({
