@@ -1,6 +1,7 @@
 {
 	"compilerOptions": {
 		"target": "es5",
+		"ignoreDeprecations": "6.0",
 		"lib": ["dom"],
 		"allowJs": true,
 		"skipLibCheck": true,
@@ -9,7 +10,7 @@
 		"strict": true,
 		"noFallthroughCasesInSwitch": true,
 		"module": "esnext",
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"resolveJsonModule": true,
 		"isolatedModules": true,
 		"noEmit": true,
