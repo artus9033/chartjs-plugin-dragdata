@@ -338,9 +338,9 @@ The build command comes in four variants:
   - `chartjs-plugin-dragdata.esm.js`- ESM production, minified (tersed) bundle
   - `chartjs-plugin-dragdata.js`- UMD production, non-minified bundle
   - `chartjs-plugin-dragdata.min.js` - UMD production, minified (tersed) bundle
-  - `chartjs-plugin-dragdata-test.js` - bundle for Jest unit tests with coverage instrumentation code injected by `rollup-istanbul-plugin`
-  - `chartjs-plugin-dragdata-test-browser.js` - bundle for E2E test with additional test-only exports used for automatic tests, allows for injection of urlencoded configuration for Playwright and with coverage instrumentation code injected by `rollup-istanbul-plugin`
-- `build:no-coverage` which works like `build`, but does not include the `rollup-istanbul-plugin`, which may sometimes be helpful when you alter the code and encounter an error when running tests, making the result bundle not contain rubbish code injected by Istanbul
+  - `chartjs-plugin-dragdata-test.js` - bundle for Jest unit tests with coverage instrumentation code injected by Istanbul
+  - `chartjs-plugin-dragdata-test-browser.js` - bundle for E2E test with additional test-only exports used for automatic tests, allows for injection of urlencoded configuration for Playwright and with coverage instrumentation code injected by Istanbul
+- `build:no-coverage` which works like `build`, but does not instrument the test bundles, which may sometimes be helpful when you alter the code and encounter an error when running tests, making the result bundle not contain rubbish code injected by Istanbul
 - `build:watch` which works as `build`, but watches source files for changes and triggers a rebuild whenever they change
 - `build:watch:no-coverage` which works like a mix of `build:watch` and `build:no-coverage`
 

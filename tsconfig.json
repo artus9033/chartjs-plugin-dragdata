@@ -5,7 +5,6 @@
 		"*.config.ts",
 		"knip.ts",
 		"scripts",
-		"types.d.ts",
 		"pages/src",
 		"src/typings.d.ts"
 	]

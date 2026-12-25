@@ -4,8 +4,8 @@ const path = require("path");
 const commonjs = require("@rollup/plugin-commonjs");
 const resolve = require("@rollup/plugin-node-resolve");
 const terser = require("@rollup/plugin-terser");
-const istanbul = require("rollup-plugin-istanbul");
 const typescript = require("@rollup/plugin-typescript");
+const { createInstrumenter } = require("istanbul-lib-instrument");
 
 const pkg = require("./package.json");
 
@@ -15,6 +15,37 @@ const banner = `/*!
  * (c) 2018-${new Date().getFullYear()} ${pkg.name} contributors
  * Released under the ${pkg.license} license
  */`;
+
+/**
+ * Instruments the plugin's sources for coverage (rollup-plugin-istanbul does not support rollup 5)
+ * @returns {import('rollup').Plugin} the rollup plugin
+ */
+function istanbul() {
+	return {
+		name: "istanbul",
+		transform(code, id) {
+			// skip virtual modules & bundled dependencies
+			if (id.includes("\0") || id.includes("node_modules")) return;
+
+			const instrumenter = createInstrumenter({
+				esModules: true,
+				compact: true,
+				produceSourceMap: true,
+				autoWrap: true,
+				preserveComments: true,
+			});
+
+			return {
+				code: instrumenter.instrumentSync(
+					code,
+					id,
+					this.getCombinedSourcemap(),
+				),
+				map: instrumenter.lastSourceMap(),
+			};
+		},
+	};
+}
 
 /**
  * Create a rollup configuration for a given file
@@ -60,9 +91,7 @@ function bundleDragDataPlugin({
 				? process.env.DISABLE_ISTANBUL_COVERAGE_AT_BUILD !== "true"
 					? [
 							// in a test build, inject istanbul and keep testing exports
-							istanbul({
-								exclude: ["node_modules/**/*"],
-							}),
+							istanbul(),
 						]
 					: []
 				: []),
