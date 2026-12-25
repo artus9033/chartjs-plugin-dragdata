@@ -30,18 +30,8 @@ jobs:
       - name: Setup environment
         uses: ./.github/actions/setup
 
-      - name: Build plugin bundles
-        run: pnpm run build
-
-      - name: Build E2E pages & demos
-        run: pnpm run build:pages
-
       - name: Build docs
         run: pnpm run docs:build
-
-      # keeps the URLs of the legacy demo pages working until they are removed
-      - name: Add legacy demos to the docs
-        run: cp -R pages/dist-demos/. doc_build/
 
       - name: Upload docs artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

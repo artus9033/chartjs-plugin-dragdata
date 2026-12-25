@@ -1,5 +1,3 @@
-import type { ChartConfiguration } from "chart.js";
-
 import type { GenericDragTestParams } from "../../e2e/__fixtures__";
 import type { TestSuiteIdentifier } from "../../e2e/__utils__/types";
 import type { DatasetPointSpec } from "../testTypes";
@@ -27,24 +25,12 @@ export type TestScenarioStep = {
 	| "expectedDestPointSpecOverride"
 >;
 
-export type TestScenario<GroupNameType, bSealed extends boolean = false> = {
-	/**
-	 * The configuration to pass to the tested chart instance
-	 */
-	configuration: Partial<ChartConfiguration>;
+/** What the E2E tests do with the chart of a demo. */
+export type TestScenario<GroupNameType> = {
 	/**
 	 * Definitions of groups of interaction steps
 	 */
 	stepGroups: TestScenarioStepsGroup<GroupNameType>[];
-	/**
-	 * Precision for rounding the values on the grid
-	 */
-	roundingPrecision: number;
-	/**
-	 * Whether data.ts should run post-processing on the 'configuration'
-	 * object (e.g. calculate min/max limits for scales)
-	 */
-	postprocessConfiguration?: boolean;
 	/**
 	 * Whether x is categorical (not linear, thus not draggable)
 	 */
@@ -58,20 +44,9 @@ export type TestScenario<GroupNameType, bSealed extends boolean = false> = {
 	 */
 	unsupportedBrowsers?: Array<"chromium" | "firefox" | "webkit" | "mobile">;
 	/**
-	 * Whether to skip E2E testing and just use the scenario as data source for HTML demo
+	 * Whether to skip E2E testing of the demo
 	 */
 	skipE2ETesting?: boolean;
-	/**
-	 * Custom onDrag callback to be stringified & eval-ed on page side
-	 */
-	onDrag?: bSealed extends true
-		? string
-		: (
-				e: MouseEvent,
-				datasetIndex: number,
-				index: number,
-				value: [number, number],
-			) => void;
 	/**
 	 * Forces an axis to be the only supported draggable axis, effectively skipping
 	 * all generated test cases when a different / incompatible axis could be tested for.
@@ -80,7 +55,7 @@ export type TestScenario<GroupNameType, bSealed extends boolean = false> = {
 	 */
 	forceDraggableAxis?: AxisSpec;
 	/**
-	 * Specifies whether this page should be excluded from a given test suite.
+	 * Specifies whether this demo should be excluded from a given test suite.
 	 */
 	excludedTestSuites?: TestSuiteIdentifier[];
 };

@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	globSync,
+	mkdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 
 import type { RsbuildPlugin } from "@rsbuild/core";
 import { type RspressPlugin, defineConfig } from "@rspress/core";
@@ -33,6 +39,28 @@ const pluginDemos: RspressPlugin = {
 			].join("\n\n"),
 		},
 	],
+	// the demos used to be pages of their own (e.g. /bar.html): those URLs redirect to the demos page
+	afterBuild() {
+		const outDir = `${import.meta.dirname}/doc_build`;
+
+		for (const { id } of demos) {
+			writeFileSync(
+				`${outDir}/${id}.html`,
+				`<!doctype html><meta http-equiv="refresh" content="0; url=demos/#${id}" />`,
+			);
+		}
+
+		// the Markdown twins of the pages keep syntax that only the site understands: heading ids and code block files
+		for (const file of globSync("**/*.{md,txt}", { cwd: outDir })) {
+			const content = readFileSync(`${outDir}/${file}`, "utf8");
+			writeFileSync(
+				`${outDir}/${file}`,
+				content
+					.replace(/^(#+ .*) \\\{#[\w-]+\}$/gm, "$1")
+					.replace(/^(```\w+) file="[^"]*"$/gm, "$1"),
+			);
+		}
+	},
 };
 
 /**

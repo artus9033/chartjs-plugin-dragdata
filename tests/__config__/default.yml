@@ -14,7 +14,7 @@ e2e: # end-to-end tests
     x: true
     y: true
     both: true
-  whitelistedHTMLFiles: # if non-empty, only these files will be tested
+  whitelistedDemos: # if non-empty, only the demos with these ids (see demos/index.ts) will be tested
   # empty whitelist by default - include all available
   whitelistedInteractions: # if non-empty, only these interactions will be tested
   # empty whitelist by default - include all available

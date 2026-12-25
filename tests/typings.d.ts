@@ -12,21 +12,23 @@ interface CustomMatchers<R = unknown> {
 }
 
 declare global {
+	/** The options of a test for the chart of a demo, applied by the E2E harness (tests/e2e/harness). */
 	interface TestChartSetupOptions {
-		isTest: boolean;
-		disablePlugin?: boolean;
+		/** The id of the demo, see demos/index.ts */
+		demo: string;
 		draggableAxis: AxisSpec;
+		disablePlugin?: boolean;
+		/** The source of the function to use as `magnet.to` */
 		magnetImplSerialized?: string;
 		roundingPrecision?: number;
-		onDrag?: string;
 	}
 
-	// the test instance exposed by all test pages - typing for tests' code
+	// exposed by the page of the E2E harness
 	interface Window {
+		/** Creates the chart of a demo; resolves when it is ready to be tested. */
+		setupChart(options: TestChartSetupOptions): Promise<void>;
 		testedChart: Chart;
-		isTestReady?: boolean;
-		isPluginLoaded?: boolean;
-		setupChart: (options: TestChartSetupOptions) => void;
+		/** Restores the data that the chart was created with. */
 		resetData(): void;
 	}
 
