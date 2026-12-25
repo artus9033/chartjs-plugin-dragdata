@@ -5,21 +5,23 @@ import {
 	calcDragTargetPosition,
 	euclideanDistance,
 } from "../../__utils__/cartesian";
-import {
+import type {
 	GetChartDatasetSamplePixelPositionFunc,
 	GetChartScalesFunc,
-	getDatasetPointLocationOnScreen,
 } from "../../__utils__/chartUtils";
+import { getDatasetPointLocationOnScreen } from "../../__utils__/chartUtils";
+import type { MagnetVariant } from "../../__utils__/magnet";
 import {
 	MagnetEstimatedErrors,
 	MagnetImplementations,
-	MagnetVariant,
 } from "../../__utils__/magnet";
-import Offset2D, { Offset2DScale } from "../../__utils__/structures/Offset2D";
-import Point2D, { BoundingBox } from "../../__utils__/structures/Point2D";
-import { AxisSpec } from "../../__utils__/structures/axisSpec";
-import { DatasetPointSpec } from "../../__utils__/testTypes";
-import { CustomMatchers } from "../../typings";
+import type { Offset2DScale } from "../../__utils__/structures/Offset2D";
+import Offset2D from "../../__utils__/structures/Offset2D";
+import type { BoundingBox } from "../../__utils__/structures/Point2D";
+import Point2D from "../../__utils__/structures/Point2D";
+import type { AxisSpec } from "../../__utils__/structures/axisSpec";
+import type { DatasetPointSpec } from "../../__utils__/testTypes";
+import type { CustomMatchers } from "../../typings";
 
 export type GetDataFromPointOnScreenFunc = (
 	pointOnScreen: Point2D,

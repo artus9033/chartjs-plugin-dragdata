@@ -1,8 +1,8 @@
 import type { ChartType } from "chart.js";
-import { Chart } from "chart.js";
+import type { Chart } from "chart.js";
 
 import ChartJSDragDataPlugin from "../plugin";
-import {
+import type {
 	DragDataEvent,
 	DragDataState,
 	OptionalPluginConfiguration,

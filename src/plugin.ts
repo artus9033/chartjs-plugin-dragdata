@@ -1,8 +1,9 @@
-import { Chart, Plugin as ChartPlugin } from "chart.js";
+import type { Plugin as ChartPlugin } from "chart.js";
+import { Chart } from "chart.js";
 import { drag } from "d3-drag";
 import { select } from "d3-selection";
 
-import { DragDataState } from "./types";
+import type { DragDataState } from "./types";
 import * as util from "./util";
 
 const ChartJSDragDataPlugin = {

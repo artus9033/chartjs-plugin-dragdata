@@ -1,11 +1,12 @@
-import { type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import path from "path";
 import { test } from "playwright-test-coverage";
 
 import { TestScenarios } from "../../__data__/data";
-import { MagnetImplementations, MagnetVariant } from "../../__utils__/magnet";
-import { AxisSpec } from "../../__utils__/structures/axisSpec";
+import type { MagnetVariant } from "../../__utils__/magnet";
+import { MagnetImplementations } from "../../__utils__/magnet";
+import type { AxisSpec } from "../../__utils__/structures/axisSpec";
 
 export function sleep(ms: number) {
 	return new Promise((resolve) => setTimeout(resolve, ms));

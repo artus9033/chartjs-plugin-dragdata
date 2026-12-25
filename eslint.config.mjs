@@ -70,6 +70,13 @@ export default defineConfig([
 			},
 		},
 		rules: {
+			// type-only imports must be elided by Babel, so that e.g. unit tests importing types from E2E fixtures don't load Playwright
+			"@typescript-eslint/consistent-type-imports": [
+				"error",
+				// `typeof import("...")` annotations never emit a runtime import
+				{ disallowTypeAnnotations: false },
+			],
+			"@typescript-eslint/no-import-type-side-effects": "error",
 			"@typescript-eslint/no-floating-promises": "error",
 			"@typescript-eslint/no-unused-vars": ["error", NO_UNUSED_VARS_OPTIONS],
 			"@typescript-eslint/prefer-optional-chain": "error",

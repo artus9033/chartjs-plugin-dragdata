@@ -1,9 +1,9 @@
-import {
+import type {
 	InteractionMode,
 	InteractionOptions,
-	PointElement,
 	Chart as TChart,
 } from "chart.js";
+import { PointElement } from "chart.js";
 
 import ChartJSDragDataPlugin, {
 	getElement,

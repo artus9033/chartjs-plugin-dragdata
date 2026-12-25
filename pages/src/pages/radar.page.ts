@@ -1,4 +1,4 @@
-import { TestPageBundleFactory } from "../types";
+import type { TestPageBundleFactory } from "../types";
 import { renderPage } from "../utils";
 
 export default (({ isE2ETest }) => [

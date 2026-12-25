@@ -1,5 +1,5 @@
 import { maxValueCustomMode } from "../../../tests/unit/__utils__/utils";
-import { TestPageBundleFactory } from "../types";
+import type { TestPageBundleFactory } from "../types";
 import { renderPage } from "../utils";
 
 export default (({ isE2ETest }) => [

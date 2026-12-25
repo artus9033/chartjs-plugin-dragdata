@@ -1,10 +1,10 @@
 import type { BubbleDataPoint, ChartType, Point } from "chart.js";
-import { Chart } from "chart.js";
+import type { Chart } from "chart.js";
 
 import ChartJSDragDataPlugin from "../plugin";
-import { DragDataState } from "../types";
-import { OptionalPluginConfiguration } from "../types/Configuration";
-import { DraggingConfiguration } from "../types/DraggingConfiguration";
+import type { DragDataState } from "../types";
+import type { OptionalPluginConfiguration } from "../types/Configuration";
+import type { DraggingConfiguration } from "../types/DraggingConfiguration";
 
 export function checkDraggingConfiguration<TType extends ChartType>(
 	chartInstance: Chart<TType>,

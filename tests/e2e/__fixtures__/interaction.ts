@@ -1,12 +1,11 @@
 import type { Page } from "playwright";
 import { expect, test } from "playwright-test-coverage";
 
-import {
-	GenericDragTestParams,
-	_genericTestDrag,
-} from "../../__fixtures__/generic/interaction";
+import type { GenericDragTestParams } from "../../__fixtures__/generic/interaction";
+import { _genericTestDrag } from "../../__fixtures__/generic/interaction";
 import Offset2D from "../../__utils__/structures/Offset2D";
-import Point2D, { BoundingBox } from "../../__utils__/structures/Point2D";
+import type { BoundingBox } from "../../__utils__/structures/Point2D";
+import Point2D from "../../__utils__/structures/Point2D";
 import { getAxisDescription } from "../../__utils__/structures/axisSpec";
 import { describeDatasetPointSpecOrPoint } from "../../__utils__/structures/scenario";
 import {

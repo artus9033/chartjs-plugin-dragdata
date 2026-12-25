@@ -2,11 +2,12 @@ import config from "config";
 import path from "path";
 import { Signale } from "signale";
 
-import { TestChartTypes } from "../unit/__utils__/constants";
-import { MagnetVariant } from "./magnet";
+import type { TestChartTypes } from "../unit/__utils__/constants";
+import type { MagnetVariant } from "./magnet";
 import Whitelist from "./structures/Whitelist";
-import { ALL_AXES_SPECS, AxisSpec } from "./structures/axisSpec";
-import { DeepFinalPropertiesOf } from "./types";
+import type { AxisSpec } from "./structures/axisSpec";
+import { ALL_AXES_SPECS } from "./structures/axisSpec";
+import type { DeepFinalPropertiesOf } from "./types";
 
 const signale = new Signale({
 	scope: "testsConfig.ts",

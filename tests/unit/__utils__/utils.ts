@@ -9,16 +9,14 @@ import type {
 } from "chart.js";
 import _ from "lodash";
 
-import { ChartDataItemType } from "../../../src";
+import type { ChartDataItemType } from "../../../src";
 import {
 	JestTestChartOptions,
 	genericChartScenarioBase,
 } from "../../__data__/data";
-import { Point2DObject } from "../../__utils__/testTypes";
-import {
-	UnitTestCategory,
-	isTestsConfigWhitelistItemAllowed,
-} from "../../__utils__/testsConfig";
+import type { Point2DObject } from "../../__utils__/testTypes";
+import type { UnitTestCategory } from "../../__utils__/testsConfig";
+import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 
 export const DEFAULT_TEST_CHART_INSTANCE_WIDTH = 400; // px
 export const DEFAULT_TEST_CHART_INSTANCE_HEIGHT = 800; // px

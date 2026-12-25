@@ -1,12 +1,12 @@
-import { Chart, InteractionItem } from "chart.js";
+import type { Chart, InteractionItem } from "chart.js";
 
 // somehow, types for jest-extended matchers in this subdirectory don't work without an explicit import
 import "jest-extended";
 
+import type { PluginConfiguration } from "../../../dist/test/chartjs-plugin-dragdata-test";
 import ChartJSDragDataPlugin, {
 	type DragDataEvent,
 	type DragEventCallback,
-	PluginConfiguration,
 	dragEndCallback,
 } from "../../../dist/test/chartjs-plugin-dragdata-test";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
