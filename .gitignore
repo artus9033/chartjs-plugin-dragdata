@@ -1,6 +1,9 @@
 coverage
 dist
 docs/assets
+docs/api
+docs/_licenses.md
+doc_build
 pages/dist-demos/assets
 pages/dist-e2e
 node_modules

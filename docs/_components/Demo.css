@@ -1,0 +1,71 @@
+.demo {
+	display: grid;
+	/* side by side, stacked when the columns would get narrower than 22rem */
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	gap: 1rem;
+	align-items: start;
+	margin: 1rem 0;
+}
+
+.demo > * {
+	min-width: 0;
+	margin: 0;
+}
+
+/* more of the deeply nested chart configurations fits into the column */
+.demo code {
+	tab-size: 2;
+}
+
+.demo__chart {
+	position: sticky;
+	top: calc(var(--rp-nav-height) + 1rem);
+	height: 22rem;
+	padding: 0.5rem;
+	border: 1px solid var(--rp-c-divider);
+	border-radius: var(--rp-radius);
+	background: var(--rp-c-bg);
+}
+
+.demo__chart--fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	height: auto;
+	border-radius: 0;
+}
+
+/* read by Demo.tsx to theme the chart */
+.demo__chart canvas {
+	color: var(--rp-c-text-2);
+	border-color: var(--rp-c-divider);
+}
+
+.demo__fullscreen {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.5rem;
+	width: 2rem;
+	height: 2rem;
+	border: 1px solid var(--rp-c-divider);
+	border-radius: var(--rp-radius-small);
+	background: var(--rp-c-bg-soft);
+	color: var(--rp-c-text-1);
+	cursor: pointer;
+	/* it floats above the chart: only prominent when it is aimed at */
+	opacity: 0.5;
+}
+
+.demo__fullscreen svg {
+	width: 1rem;
+	height: 1rem;
+	margin: auto;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+}
+
+.demo__fullscreen:hover,
+.demo__fullscreen:focus-visible {
+	opacity: 1;
+}

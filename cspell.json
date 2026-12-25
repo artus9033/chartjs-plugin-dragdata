@@ -10,7 +10,8 @@
 		"vars",
 		"instrumenter",
 		"knip",
-		"trivago"
+		"trivago",
+		"rspress"
 	],
 	"ignorePaths": ["eslint.config.mjs"]
 }
