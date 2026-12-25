@@ -56,10 +56,6 @@
 	"peerDependencies": {
 		"chart.js": "^3.9.1 || ^4.0.1"
 	},
-	"dependencies": {
-		"d3-drag": "^3.0.0",
-		"d3-selection": "^3.0.0"
-	},
 	"devDependencies": {
 		"@babel/core": "^7.29.21",
 		"@babel/plugin-transform-modules-commonjs": "^7.29.17",
@@ -97,6 +93,8 @@
 		"chokidar": "^6.0.1",
 		"commitlint": "^21.3.0",
 		"cross-env": "^10.1.0",
+		"d3-drag": "^3.0.1",
+		"d3-selection": "^3.0.1",
 		"date-fns": "^4.4.0",
 		"ejs": "^7.0.2",
 		"eslint": "^10.17.0",

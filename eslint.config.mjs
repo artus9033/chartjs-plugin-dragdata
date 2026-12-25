@@ -121,6 +121,7 @@ export default defineConfig([
 				"error",
 				{
 					devDependencies: [
+						"src/**/*.ts", // everything but chart.js is bundled into dist
 						"**/tests/**/*.ts",
 						"**/tests/**/*.js",
 						"**/*.spec.js",
