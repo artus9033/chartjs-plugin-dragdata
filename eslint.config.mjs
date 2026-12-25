@@ -1,10 +1,10 @@
 import cspellConfigs from "@cspell/eslint-plugin/configs";
 import js from "@eslint/js";
+import vitest from "@vitest/eslint-plugin";
 
 import eslintConfigPrettier from "eslint-config-prettier";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import { importX } from "eslint-plugin-import-x";
-import pluginJest from "eslint-plugin-jest";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 import pluginPromise from "eslint-plugin-promise";
 import restrictedGlobals from "eslint-restricted-globals";
@@ -12,7 +12,7 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-// taken from Jest's default "testMatch" config
+// Vitest & Playwright spec files
 const TEST_PATTERNS = [
 	"**/__tests__/**/*.[jt]s?(x)",
 	"**/?(*.)+(spec|test).[tj]s?(x)",
@@ -62,7 +62,7 @@ export default defineConfig([
 		},
 	},
 	{
-		files: ["**/*.ts", "**/*.tsx"],
+		files: ["**/*.ts", "**/*.mts", "**/*.tsx"],
 		extends: [tseslint.configs.base],
 		languageOptions: {
 			parserOptions: {
@@ -70,7 +70,7 @@ export default defineConfig([
 			},
 		},
 		rules: {
-			// type-only imports must be elided by Babel, so that e.g. unit tests importing types from E2E fixtures don't load Playwright
+			// type-only imports must be elided when transpiling, so that e.g. unit tests importing types from E2E fixtures don't load Playwright
 			"@typescript-eslint/consistent-type-imports": [
 				"error",
 				// `typeof import("...")` annotations never emit a runtime import
@@ -93,9 +93,11 @@ export default defineConfig([
 	},
 	{
 		files: TEST_PATTERNS,
-		extends: [pluginJest.configs["flat/recommended"]],
-		languageOptions: {
-			globals: globals.jest,
+		extends: [vitest.configs.recommended],
+		rules: {
+			"vitest/no-alias-methods": "error",
+			"vitest/no-done-callback": "error",
+			"vitest/no-test-prefixes": "error",
 		},
 	},
 	cspellConfigs.recommended,
@@ -130,6 +132,7 @@ export default defineConfig([
 						"**/*.spec.tsx",
 						"*.config.js",
 						"*.config.mjs",
+						"*.config.mts",
 						"*.config.ts",
 						"pages/**/*.ts",
 						"pages/**/*.js",

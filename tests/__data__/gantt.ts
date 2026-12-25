@@ -1,4 +1,4 @@
-import dateFns from "date-fns";
+import * as dateFns from "date-fns";
 
 import type { TestScenario } from "../__utils__/structures/scenario";
 import type { E2EInteraction } from "../__utils__/testsConfig";

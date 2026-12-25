@@ -1,12 +1,9 @@
 import type { Chart, ChartType } from "chart.js";
 import { getRelativePosition } from "chart.js/helpers";
-import type { Mock } from "jest-mock";
 import _ from "lodash";
+import { type Mock, beforeEach, describe, expect, it, test, vi } from "vitest";
 
-import {
-	type DragDataEvent,
-	calcRadialLinear,
-} from "../../../dist/test/chartjs-plugin-dragdata-test";
+import { type DragDataEvent, calcRadialLinear } from "../../../src";
 import { genericChartScenarioBase } from "../../__data__/data";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import { setupChartInstance } from "../__utils__/utils";
@@ -14,9 +11,9 @@ import { setupChartInstance } from "../__utils__/utils";
 const CHART_CENTER_POS_X = 75;
 const CHART_CENTER_POS_Y = 80;
 
-jest.mock("chart.js/helpers", () => ({
-	...jest.requireActual("chart.js/helpers"),
-	getRelativePosition: jest.fn(() => ({
+vi.mock("chart.js/helpers", async (importOriginal) => ({
+	...(await importOriginal<typeof import("chart.js/helpers")>()),
+	getRelativePosition: vi.fn(() => ({
 		x: CHART_CENTER_POS_X,
 		y: CHART_CENTER_POS_Y,
 	})),
@@ -62,7 +59,7 @@ const rAxisID = "y";
 					// @ts-ignore next line
 					drawingArea: MOCK_DRAWING_AREA,
 					// @ts-ignore next line
-					getPointPositionForValue: jest.fn((index, _value) => {
+					getPointPositionForValue: vi.fn((index, _value) => {
 						let angle =
 							// polar area chart has all angles rotated by + Math.PI/2; for testing, we don't want that
 							// so as to have answers identical for both radar & polarArea
@@ -80,7 +77,7 @@ const rAxisID = "y";
 							angle,
 						};
 					}),
-					getValueForDistanceFromCenter: jest.fn((d) => {
+					getValueForDistanceFromCenter: vi.fn((d) => {
 						let v: number;
 						let scalingFactor = MOCK_DRAWING_AREA / (MOCK_MAX - MOCK_MIN);
 						if (chartInstance.scales[rAxisID].options.reverse) {
@@ -98,7 +95,7 @@ const rAxisID = "y";
 
 				// if the mocked chart.js/helpers defaultGetRelativePositionMock export was overridden, reset it to the default mock
 				(getRelativePosition as Mock).mockImplementation(
-					jest.fn(() => ({
+					vi.fn(() => ({
 						x: CHART_CENTER_POS_X,
 						y: CHART_CENTER_POS_Y,
 					})),

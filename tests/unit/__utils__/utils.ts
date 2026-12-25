@@ -8,10 +8,11 @@ import type {
 	Chart as TChart,
 } from "chart.js";
 import _ from "lodash";
+import { expect } from "vitest";
 
 import type { ChartDataItemType } from "../../../src";
 import {
-	JestTestChartOptions,
+	JsdomTestChartOptions,
 	genericChartScenarioBase,
 } from "../../__data__/data";
 import type { Point2DObject } from "../../__utils__/testTypes";
@@ -54,7 +55,7 @@ export function setupChartInstance<T extends keyof ChartTypeRegistry>(
 		data: _.cloneDeep(chartData),
 		options: _.merge(
 			// deep cloning is needed to avoid former tests mutating next tests' data
-			_.cloneDeep(JestTestChartOptions),
+			_.cloneDeep(JsdomTestChartOptions),
 			_.cloneDeep(customOptions ?? {}),
 		) as any,
 	});
@@ -184,33 +185,4 @@ export function getChartDataPointShape(data: ChartData) {
 		isDataPointShapePair,
 		isDataPointShape2DObject,
 	};
-}
-
-export function maxValueCustomMode(
-	chart: TChart,
-	e: MouseEvent,
-	options: ChartOptions,
-	useFinalPosition: boolean,
-) {
-	const nearestItems = Chart.Interaction.modes.nearest(
-		chart,
-		e,
-		{ axis: "x", intersect: false },
-		useFinalPosition,
-	);
-
-	let maxItem = null,
-		maxValue = -Infinity;
-	for (const item of nearestItems) {
-		const value = (
-			chart.data.datasets[item.datasetIndex].data[item.index] as Point
-		).y;
-
-		if (value !== null && value > maxValue) {
-			maxValue = value;
-			maxItem = item;
-		}
-	}
-
-	return maxItem ? [maxItem] : [];
 }

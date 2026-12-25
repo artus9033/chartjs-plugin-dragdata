@@ -1,4 +1,3 @@
-const fs = require("fs");
 const path = require("path");
 
 const commonjs = require("@rollup/plugin-commonjs");
@@ -53,24 +52,13 @@ function istanbul() {
  * @param {import("rollup").ModuleFormat} options.format the format of the output module
  * @param {boolean} options.terse whether to run terser plugin
  * @param {boolean} options.bTestBuild whether to run istanbul plugin (if true) for coverage or to strip testing exports (if false)
- * @param {boolean} options.bBundleD3 whether to bundle D3 plugins or to reference them as externals
  * @returns {import('rollup').RollupOptions} the built options
  */
-function bundleDragDataPlugin({
-	file,
-	format,
-	terse,
-	bTestBuild = false,
-	bBundleD3 = true,
-}) {
+function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
 	/** @type {import('rollup').RollupOptions} */
 	const customOptions = {
 		input: "src/index.ts",
-		external: [
-			"chart.js",
-			"chart.js/helpers",
-			...(bBundleD3 ? [] : ["d3-drag", "d3-selection"]),
-		],
+		external: ["chart.js", "chart.js/helpers"],
 		output: {
 			exports: "named",
 			banner,
@@ -102,20 +90,6 @@ function bundleDragDataPlugin({
 					outDir: path.dirname(file),
 				},
 			}),
-			{
-				// copy index.d.ts to file matching the bundle filename for jest tests to pick up typings
-				closeBundle() {
-					if (bTestBuild) {
-						const dir = path.dirname(file);
-						fs.mkdirSync(dir, { recursive: true });
-
-						fs.copyFileSync(
-							path.join(dir, "index.d.ts"),
-							file.replace(".js", ".d.ts"),
-						);
-					}
-				},
-			},
 		],
 	};
 
@@ -142,7 +116,7 @@ const config = [
 		terse: true,
 	}),
 
-	// bundle for E2E testing: istanbul + bundled D3 (for browser)
+	// bundle for E2E testing: instrumented with istanbul
 	bundleDragDataPlugin({
 		file: pkg.main
 			.replace(".js", "-test-browser.js")
@@ -150,15 +124,6 @@ const config = [
 		format: "umd",
 		terse: false,
 		bTestBuild: true,
-	}),
-
-	// bundle for unit/integration testing: istanbul + external D3
-	bundleDragDataPlugin({
-		file: pkg.main.replace(".js", "-test.js").replace("dist/", "dist/test/"),
-		format: "es",
-		terse: false,
-		bTestBuild: true,
-		bBundleD3: false,
 	}),
 ];
 

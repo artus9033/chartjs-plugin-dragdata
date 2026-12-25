@@ -79,8 +79,8 @@ export type GenericDragTestParams = {
 	| {
 			/** whether to assert the result at all - **overrides all other expectation parameters**  */
 			bExpectResult: true;
-			/** the `expect` function to use - either Playwright's or Jest's  */
-			expect: Expect<CustomMatchers> | jest.Expect;
+			/** Playwright's `expect` function */
+			expect: Expect<CustomMatchers>;
 	  }
 	| {
 			bExpectResult: false;

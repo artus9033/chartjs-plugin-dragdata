@@ -3,10 +3,11 @@ import "chart.js/auto";
 import { cleanup, render } from "@testing-library/vue";
 
 import type { ChartOptions } from "chart.js/auto";
+import { afterEach, describe, expect, it } from "vitest";
 import { Line } from "vue-chartjs";
 
 import {
-	JestTestChartOptions,
+	JsdomTestChartOptions,
 	genericChartScenarioBase,
 } from "../../__data__/data";
 import { integrationAllowed } from "../__utils__";
@@ -20,7 +21,7 @@ afterEach(() => {
 		const wrapper = render(Line, {
 			props: {
 				data: genericChartScenarioBase.configuration.data,
-				options: JestTestChartOptions as ChartOptions<"line">,
+				options: JsdomTestChartOptions as ChartOptions<"line">,
 			},
 		});
 

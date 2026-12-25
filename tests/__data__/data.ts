@@ -20,7 +20,7 @@ import { BAR_SAFETY_HIT_MARGIN } from "../e2e/__utils__/constants";
 import { ganttChartScenario } from "./gantt";
 import { scatterChartScenario } from "./scatter";
 
-export const JestTestChartOptions: ChartOptions = {
+export const JsdomTestChartOptions: ChartOptions = {
 	plugins: {
 		dragData: true,
 	},

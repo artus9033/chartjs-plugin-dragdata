@@ -19,7 +19,7 @@ pre-commit:
   parallel: true
   commands:
     eslint-staged:
-      glob: "*.{js,mjs,ts,jsx,tsx}"
+      glob: "*.{js,mjs,ts,mts,jsx,tsx}"
       run: npx eslint --fix {staged_files}
       stage_fixed: true
 
