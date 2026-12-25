@@ -1,0 +1,79 @@
+---
+description: Choose which points can be dragged, along which axis and how far.
+---
+
+# Configuration
+
+Every option is listed in the [API reference](/api/#pluginconfiguration).
+
+## Levels
+
+`dragData` can be set at four levels:
+
+| Level      | Where                                                               | Value                                                                          |
+| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Chart      | `options.plugins.dragData`                                          | an [options object](/api/#pluginconfiguration), or `false` to disable dragging |
+| Dataset    | `data.datasets[i].dragData`                                         | `false` fixes the points of the dataset                                        |
+| Scale      | `options.scales[id].dragData`                                       | `false` disables dragging along the scale, `true` enables it for an x-axis     |
+| Data point | `data.datasets[i].data[j].dragData`, if the data point is an object | `false` fixes the point                                                        |
+
+```ts
+new Chart(canvas, {
+	type: "scatter",
+	data: {
+		datasets: [
+			{
+				label: "Draggable, except for the first point",
+				data: [
+					{ x: 1, y: 4, dragData: false },
+					{ x: 2, y: 8 },
+				],
+			},
+			{
+				label: "Fixed",
+				data: [{ x: 3, y: 6 }],
+				dragData: false,
+			},
+		],
+	},
+	options: {
+		scales: {
+			x: { dragData: true },
+		},
+		plugins: {
+			dragData: { round: 1 },
+		},
+	},
+});
+```
+
+A `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says.
+
+## Axes
+
+By default, points move along the y-axis only. `dragX: true` adds the x-axis; `dragY: false` removes the y-axis.
+
+<Demo id="bubble-x-only">
+```ts file="<root>/demos/bubble-x-only.ts"
+```
+</Demo>
+
+Dragging along the x-axis needs a numeric axis (linear, logarithmic or time), not a category axis.
+
+In a chart with several axes, `dragData` on a scale applies to the datasets that use that scale. `dragData: false` on the right-hand axis of the [two y-axes demo](/demos/#line-dual-y-axis) would fix its second dataset only.
+
+## Range
+
+A value cannot be dragged out of the current range of its axis. Without `min` and `max`, that range follows the data: drag the highest point down, the axis shrinks, and the point cannot go back up. Set both bounds on every axis that points are dragged along, e.g. `scales: { y: { min: 0, max: 25 } }`.
+
+## Which point is dragged
+
+The plugin asks Chart.js which element is under the cursor, using the [`interaction`](https://www.chartjs.org/docs/latest/configuration/interactions.html) options of the chart, and drags the first one. The default is `{ mode: "nearest", intersect: true }`, so a drag has to start on a point or inside a bar. Unlike Chart.js, the plugin takes an `interaction` that does not set `intersect` as `intersect: false`.
+
+With `interaction: { mode: "nearest", intersect: false }`, a drag can start anywhere in the chart area.
+
+Custom modes work too: see the [custom interaction mode demo](/demos/#line-linear-custom-interaction).
+
+## Tooltip
+
+During a drag the tooltip stays on the dragged point and shows its changing value. To drag without a tooltip, disable it in Chart.js with `options.plugins.tooltip.enabled: false`.
