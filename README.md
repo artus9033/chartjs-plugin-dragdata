@@ -14,14 +14,16 @@ A [Chart.js](https://www.chartjs.org/) plugin that lets users change the values 
 
 ## Installation
 
+Version 3 is a release candidate, published under the `rc` tag:
+
 ```bash
-npm install chartjs-plugin-dragdata
+npm install chartjs-plugin-dragdata@rc
 ```
 
 Or load it from a CDN, after Chart.js:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@latest/dist/chartjs-plugin-dragdata.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@rc/dist/chartjs-plugin-dragdata.min.js"></script>
 ```
 
 ## Quick start
