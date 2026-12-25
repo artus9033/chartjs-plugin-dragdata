@@ -14,14 +14,12 @@ const config: KnipConfig = {
 	ignoreDependencies: [
 		"jest-mock", // false positive
 		"@commitlint/config-conventional", // false positive
-		"@types/config", // false positive
 		"@types/ejs", // false positive
 		"@vue/vue3-jest", // false positive
 		"babel-jest", // false positive
 		"canvas", // false positive
 		"chartjs-adapter-date-fns", // false positive
 		"chartjs-plugin-datalabels", // false positive
-		"config", // false positive
 		"date-fns", // false positive
 		"ejs", // false positive
 		"jest-environment-jsdom", // false positive
@@ -29,6 +27,7 @@ const config: KnipConfig = {
 		"resize-observer-polyfill", // false positive
 		"rollup-plugin-copy", // false positive
 		"ts-node", // false positive
+		"yaml", // false positive
 	],
 	ignore: ["src/util/typings.d.ts"],
 };

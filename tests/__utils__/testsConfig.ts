@@ -1,8 +1,8 @@
-import config from "config";
 import path from "path";
 import { Signale } from "signale";
 
 import type { TestChartTypes } from "../unit/__utils__/constants";
+import { configSources, getConfigValue } from "./configFiles";
 import type { MagnetVariant } from "./magnet";
 import Whitelist from "./structures/Whitelist";
 import type { AxisSpec } from "./structures/axisSpec";
@@ -63,8 +63,10 @@ function maybeLoadEntryFromConfig(...args: any[]) {
 	} else {
 		const [key, mapper] = args;
 
-		if (config.has(key)) {
-			return mapper(config.get(key));
+		const value = getConfigValue(key);
+
+		if (value !== undefined) {
+			return mapper(value);
 		} else {
 			return undefined;
 		}
@@ -225,9 +227,8 @@ type ConfigSpec = {
 /** Prints the loaded configuration */
 export function showConfig(which?: Array<keyof TestsConfig>) {
 	signale.log(
-		`Merged tests configuration from files ${config.util
-			.getConfigSources()
-			.map(({ name }) => path.basename(name))
+		`Merged tests configuration from files ${configSources
+			.map((name) => path.basename(name))
 			.join(", ")}`,
 	);
 

@@ -1,5 +1,3 @@
-import "../../scripts/setupEnv";
-
 import type { ExpectMatcherState } from "playwright/test";
 
 import { euclideanDistance } from "../__utils__/cartesian";
