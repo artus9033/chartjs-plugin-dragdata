@@ -10,10 +10,7 @@ assignees: ""
 A clear and concise description of what the bug is.
 
 **To Reproduce**
-Please use any of the available templates on either
-[codepen](https://codepen.io/chrispahm/pen/RwGBrEr),
-[jsFiddle](https://jsfiddle.net/etnLwxfa/1/),
-or [plunker](https://plnkr.co/edit/aJFm7Gb5uRqoekmd?open=lib%2Fscript.js) to give a reproducible example showcasing the issue.
+A link to a minimal chart that shows the bug (e.g. on JSFiddle, CodePen or StackBlitz), or the chart configuration and the steps to reproduce it. The sources of the [demos](https://artus9033.github.io/chartjs-plugin-dragdata/demos/) are a good starting point.
 
 **Expected behavior**
 A clear and concise description of what you expected to happen.
