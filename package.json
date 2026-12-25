@@ -21,6 +21,8 @@
 		"lint": "npx eslint .",
 		"lint:fix": "npx eslint . --fix",
 		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"check": "npm run typecheck && npm run lint && npm run knip && npm run build && npm run test:unit && npm run test:integration",
+		"check:all": "npm run check && npm run build:pages && npm run test:e2e:base -- --project=Chrome && npm run test:e2e:posttest",
 		"pretest": "npm run build && npm run build:pages",
 		"prepack": "npm run build:no-coverage",
 		"prepare": "npx playwright install && npx lefthook install",

@@ -7,13 +7,8 @@ pre-push:
       tags: security
       run: npm audit
 
-    test-unit:
-      tags: test
-      run: npm run test:unit
-
-    test-integration:
-      tags: test
-      run: npm run test:integration
+    check:
+      run: npm run check
 
 pre-commit:
   parallel: true

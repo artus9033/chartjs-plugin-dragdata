@@ -326,6 +326,7 @@ If you make changes to the source files, don't forget to:
 - `npm run build:pages` or `npm run build:pages:watch` to build the demo & E2E test pages files; outputs will be written to `pages/dist-demos/` for demos, and to `/pages/dist-e2e` for E2E tests (the latter ones containing `eval`-using code for injecting data from Playwright)
 - run unit, integration & E2E tests with `npm run test` (or separately with `npm run test:unit`, `npm run test:integration`, `npm run test:e2e`); each of the three writes its own coverage report to `coverage/<unit|integration|e2e>/lcov-report/index.html` (they are merged by Codecov in CI)
 - if your changes do change the chart's appearance after performing some interaction, update snapshots by running the command `npm run test:e2e:updateSnapshots`
+- run `npm run check` before pushing: it type-checks, lints, runs knip, builds & runs the unit & integration tests, stopping at the first failure (lefthook runs it on `git push` as well); `npm run check:all` additionally runs the E2E tests on Chrome
 - manually test your changes to ensure that they do work and don't break existing features
 - when committing, please remember that the commit message must match the [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) convention; lefthook will check that for you automatically
 - create a PR
