@@ -16,14 +16,16 @@ A [Chart.js](https://www.chartjs.org/) plugin that lets users change the values 
 
 ## Installation
 
+Version 3 is a release candidate, published under the `rc` tag:
+
 ```bash
-npm install chartjs-plugin-dragdata
+npm install chartjs-plugin-dragdata@rc
 ```
 
 Or load it from a CDN, after Chart.js:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@latest/dist/chartjs-plugin-dragdata.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@rc/dist/chartjs-plugin-dragdata.min.js"></script>
 ```
 
 ## Quick start
@@ -76,3 +78,5 @@ Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 [MIT](LICENSE)
+
+The drag gesture handling implementation is based on [d3-drag](https://github.com/d3/d3-drag), licensed under the [ISC license](https://github.com/d3/d3-drag/blob/main/LICENSE).

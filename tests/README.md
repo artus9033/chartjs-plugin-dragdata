@@ -20,7 +20,7 @@ Unit and integration tests import the plugin from `src/` and need no build. The 
 
 | Layer       | Location             | Runner        | What it covers                                                                                     |
 | ----------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
-| unit        | `tests/unit/`        | Vitest, jsdom | single functions of `src/util`, with Chart.js partly mocked and `d3-*` mocked                      |
+| unit        | `tests/unit/`        | Vitest, jsdom | single functions of `src/util`, with Chart.js partly mocked                                        |
 | integration | `tests/integration/` | Vitest, jsdom | real charts, also through react-chartjs-2 and vue-chartjs, dragged with DOM mouse events; no mocks |
 | E2E         | `tests/e2e/`         | Playwright    | the line and bar demos in real browsers: every axis, magnets, screenshots                          |
 
@@ -36,7 +36,6 @@ Where to add a test:
 
 - jsdom does not lay out the canvas, so charts created with `setupChartInstance()` (`tests/unit/__utils__/utils.ts`) have no scales. When the code under test needs `chart.scales`, use `setupChartWithScales()` (`tests/unit/__utils__/dragState.ts`) and mock the pixel-to-value conversions, e.g. `vi.spyOn(chart.scales.y, "getValueForPixel")`.
 - `mockHitTest(chart, [item])` puts a point under the cursor; `getDragState(chart)` reads the state of the plugin.
-- `d3-drag` and `d3-selection` are replaced by the mocks in `tests/unit/__mocks__/` (aliased in `vitest.config.mts` for the `unit` project only).
 
 ### Integration tests
 
@@ -68,7 +67,7 @@ Scripts:
 ## Running a subset of tests
 
 ```bash
-pnpm test:unit getElement                # files matching a pattern
+pnpm test:unit dragStartCallback         # files matching a pattern
 pnpm test:unit updateData -t "onDrag"    # tests whose name matches
 pnpm test:integration chartjs/dragging
 pnpm test:unit --coverage.enabled=false  # skip coverage

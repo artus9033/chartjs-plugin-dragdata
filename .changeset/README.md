@@ -12,6 +12,8 @@ Pick the semver bump (`major` for breaking changes, `minor` for features, `patch
 
 The repository is in pre-release mode ([pre.json](pre.json)): releases are versioned `3.0.0-rc.0`, `3.0.0-rc.1`, … and published under the `rc` tag on npm, so `latest` keeps pointing at the last stable version. To release the stable version, run `pnpm changeset pre exit` and merge the result; the next release pull request then publishes it as `latest`. `pnpm changeset pre enter <tag>` starts a new series of pre-releases.
 
+While in pre-release mode, the install commands and CDN URLs in `README.md` and `docs/guide/getting-started.mdx` name the `rc` tag: switch them back (and drop the sentence about the release candidate) when leaving it.
+
 Do not merge the release pull request before every pull request of v3 is on `master`: until the first `major` changeset is there, it would publish `2.3.2-rc.0`.
 
 ## One-time setup

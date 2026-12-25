@@ -1,5 +1,4 @@
 import type { Chart, ChartType, RadialLinearScale } from "chart.js";
-import { getRelativePosition } from "chart.js/helpers";
 
 import ChartJSDragDataPlugin from "../../plugin";
 import type {
@@ -7,6 +6,7 @@ import type {
 	DragDataState,
 	OptionalPluginConfiguration,
 } from "../../types";
+import { getCursorPosition } from "../getCursorPosition";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
 
@@ -19,9 +19,10 @@ export function calcRadialLinear<TType extends ChartType>(
 		chartInstance.id,
 	),
 ) {
-	let { x: cursorX, y: cursorY } = getRelativePosition(
+	let { x: cursorX, y: cursorY } = getCursorPosition(
 		event,
-		chartInstance as any,
+		chartInstance,
+		state,
 	);
 	const rScale = chartInstance.scales[rAxisID] as RadialLinearScale;
 	let { angle: axisAngleRad } = rScale.getPointPositionForValue(
