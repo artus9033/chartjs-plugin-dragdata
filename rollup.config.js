@@ -34,12 +34,12 @@ function istanbul() {
 				preserveComments: true,
 			});
 
+			const inputSourceMap = this.getCombinedSourcemap();
+			// the TypeScript plugin emits a path relative to its outDir, see https://github.com/rollup/plugins/issues/1779
+			inputSourceMap.sources = [id];
+
 			return {
-				code: instrumenter.instrumentSync(
-					code,
-					id,
-					this.getCombinedSourcemap(),
-				),
+				code: instrumenter.instrumentSync(code, id, inputSourceMap),
 				map: instrumenter.lastSourceMap(),
 			};
 		},

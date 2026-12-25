@@ -1,3 +1,4 @@
+import "./tests/e2e/__setup__/coverageDir";
 import "./tests/e2e/__setup__/playwrightSetup";
 
 import type { Project } from "@playwright/test";
