@@ -48,6 +48,9 @@ jobs:
       - name: Run knip
         run: pnpm run knip
 
+      - name: Build docs
+        run: pnpm run docs:build
+
       - name: Run tests
         run: pnpm test
 
