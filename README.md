@@ -329,6 +329,7 @@ If you make changes to the source files, don't forget to:
 - run `pnpm run check` before pushing: it type-checks, lints, runs knip, builds & runs the unit & integration tests, stopping at the first failure (lefthook runs it on `git push` as well); `pnpm run check:all` additionally runs the E2E tests on Chrome
 - manually test your changes to ensure that they do work and don't break existing features
 - when committing, please remember that the commit message must match the [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) convention; lefthook will check that for you automatically
+- if your changes affect the published package, describe them for the changelog with `pnpm changeset` and commit the generated file (see [.changeset/README.md](.changeset/README.md))
 - create a PR
 
 ### Additional scripts
