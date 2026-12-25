@@ -113,6 +113,8 @@ export function dragStartCallback<TType extends ChartType>(
 				samplePoint !== null &&
 				Array.isArray(samplePoint) &&
 				samplePoint.length >= 2;
+			// the dragged end of a floating bar is decided by calcCartesian below
+			state.floatingBarEnd = undefined;
 
 			let dataPoint = chartInstance.data.datasets[datasetIndex].data[index]!;
 			let newPos = calcCartesian(

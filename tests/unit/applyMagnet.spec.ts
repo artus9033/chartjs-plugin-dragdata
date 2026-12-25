@@ -59,21 +59,16 @@ import { setupChartInstance } from "./__utils__/utils";
 				expect(chartUpdateSpy).toHaveBeenCalledExactlyOnceWith("none");
 			});
 
-			// BUG: a magnet without a `to` function (possible in plain JS) makes applyMagnet return null,
-			// so onDragEnd receives null instead of the dragged value
-			it.fails(
-				"should return the unchanged data point if magnet has no `to` function",
-				() => {
-					(chartInstance.config.options!.plugins!
-						.dragData as OptionalPluginConfiguration<
-						typeof chartType
-					>)!.magnet = {} as any;
+			// a magnet without a `to` function is possible in plain JS
+			it("should return the unchanged data point if magnet has no `to` function", () => {
+				(chartInstance.config.options!.plugins!
+					.dragData as OptionalPluginConfiguration<typeof chartType>)!.magnet =
+					{} as any;
 
-					const result = applyMagnet(chartInstance, 0, 1);
+				const result = applyMagnet(chartInstance, 0, 1);
 
-					expect(result).toBe(chartInstance.data.datasets[0].data[1]);
-				},
-			);
+				expect(result).toBe(chartInstance.data.datasets[0].data[1]);
+			});
 		});
 	}
 });

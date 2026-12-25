@@ -45,7 +45,7 @@ new Chart(canvas, {
 
 ## Magnet
 
-`magnet.to` is called once, when the drag ends, also after a click on a point without a move. It receives the data point and returns the one to store instead:
+By default, `magnet.to` is called once, when the drag ends, also after a click on a point without a move. It receives the data point and returns the one to store instead:
 
 ```ts
 new Chart(canvas, {
@@ -89,3 +89,28 @@ new Chart(canvas, {
 	},
 });
 ```
+
+### During the drag
+
+With `applyDuringDrag: true`, `magnet.to` is also called on every move, after the rounding and before `onDrag`. The point snaps while it is dragged, and `onDrag` receives the snapped value:
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				magnet: {
+					to: (value) => Math.round((value as number) / 5) * 5,
+					applyDuringDrag: true,
+				},
+			},
+		},
+	},
+});
+```
+
+The snapped value is stored as it is: it is not rounded again and not limited to the range of the axis. A move for which `magnet.to` returns `undefined` or `null` keeps its value.
+
+When the drag ends, `magnet.to` is called once more, with a value it has already snapped. It has to return such a value unchanged: rounding to a multiple of 5 does, `(value) => value + 5` does not.

@@ -14,6 +14,8 @@ export type DragDataState = {
 	type: ChartType | undefined;
 	stacked: CartesianScaleOptions["stacked"];
 	floatingBar: boolean;
+	/** the index of the dragged end of a floating bar, decided at drag start */
+	floatingBarEnd?: 0 | 1;
 	initValue: number;
 	curDatasetIndex: number | undefined;
 	curIndex: number | undefined;

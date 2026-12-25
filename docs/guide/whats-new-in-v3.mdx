@@ -80,6 +80,7 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 - Changing `options.plugins.dragData` and calling `chart.update()` adds and removes the listeners of the plugin: see [Enabling and disabling dragging at runtime](./configuration#enabling-and-disabling-dragging-at-runtime).
 - `dragX` and `dragY` can be set for a single dataset or data point: see [Axes of a dataset or a data point](./configuration#axes-of-a-dataset-or-a-data-point).
 - `round` can be set for each axis, e.g. `round: { x: 0, y: 1 }`: see [Rounding](./rounding-and-snapping#rounding).
+- `magnet.applyDuringDrag` snaps the value on every move of a drag, not only when it ends: see [During the drag](./rounding-and-snapping#during-the-drag).
 
 ## Fixed
 
@@ -96,3 +97,5 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 - A `round` in `Chart.defaults.plugins.dragData` no longer rounds the values of stacked bars. Of the defaults, [only the callbacks are used](./configuration#enabling-dragging-in-every-chart).
 - A bar that cannot be dragged along the axis of its values, such as a horizontal bar without `dragX: true`, is no longer grabbed, and the callbacks are not called for it.
 - Radar and polar area charts follow `dragY` only: `dragX: true` no longer keeps their points draggable when `dragY` is `false`. See [Radar and polar area charts](./chart-types#radar-and-polar-area-charts).
+- A `magnet` without a `to` function is ignored. `onDragEnd` used to receive `null` instead of the value.
+- The dragged end of a floating bar is decided when the drag starts. It used to change to the other end once the cursor came closer to that one. See [Bar charts](./chart-types#bar-charts).
