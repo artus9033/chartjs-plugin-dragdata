@@ -1,7 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-	project: ["src/**/*.ts", "scripts/**/*.ts"],
+	project: ["src/**/*.ts", "scripts/**/*.mts"],
 	ignoreDependencies: [
 		"@commitlint/config-conventional", // false positive
 		"@types/ejs", // false positive

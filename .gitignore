@@ -6,7 +6,6 @@ pages/dist-e2e
 node_modules
 .DS_Store
 .rollup.cache
-.nyc_output
 .vscode
 *.tgz
 

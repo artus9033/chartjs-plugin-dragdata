@@ -28,7 +28,6 @@ export default defineConfig([
 		ignores: [
 			"dist",
 			"coverage",
-			".nyc_output",
 			".github",
 			"docs",
 			"pages/dist-demos",
@@ -136,7 +135,7 @@ export default defineConfig([
 						"*.config.ts",
 						"pages/**/*.ts",
 						"pages/**/*.js",
-						"scripts/**/*.ts",
+						"scripts/**/*.mts",
 					],
 				},
 			],
