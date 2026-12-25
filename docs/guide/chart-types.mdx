@@ -1,0 +1,47 @@
+---
+description: What a drag changes on each chart type, and what each type needs to be set up.
+---
+
+# Chart types
+
+| Chart                                                   | A drag changes                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
+| [Line](/demos/#line-linear), [scatter](/demos/#scatter) | `y`, and `x` with `dragX: true`                            |
+| [Bubble](/demos/#bubble)                                | `y`, and `x` with `dragX: true`; never the radius          |
+| [Bar](/demos/#bar)                                      | the value of the bar: its end follows the cursor           |
+| [Horizontal bar](/demos/#bar-horizontal)                | the same; needs `dragX: true`                              |
+| [Stacked bar](/demos/#bar-stacked)                      | the value of one segment, by the distance the cursor moves |
+| [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor            |
+| [Radar](/demos/#radar)                                  | the value, along the axis of the point                     |
+| [Polar area](/demos/#polar)                             | the value, along the centre line of the segment            |
+| Pie, doughnut                                           | nothing: they are not supported                            |
+
+## Bar charts
+
+Horizontal bars (`indexAxis: "y"`) have their values on the x-axis, so they need `dragX: true`:
+
+<Demo id="bar-horizontal">
+```ts file="<root>/demos/bar-horizontal.ts"
+```
+</Demo>
+
+Bars count as stacked when the x-axis of the dataset has `stacked: true`. A segment does not jump to the cursor: it grows or shrinks by the distance the cursor moves.
+
+A floating bar is a `[start, end]` array, and a drag moves one of its two ends. Whether a chart has floating bars is decided by the first data point of its first dataset, so floating and regular bars cannot be mixed in a chart.
+
+## Time axes
+
+Along a time axis the dragged value is stored as a timestamp in milliseconds, even if the data point was a date string or a `Date`. The [Gantt demo](/demos/#gantt) drags floating bars along a time axis. Give their ends as timestamps or `Date`s: of a bar given as date strings, only the end can be dragged.
+
+## Radar and polar area charts
+
+The value follows the distance of the cursor from the centre of the chart. It stops at the `min` and `max` of the `r` scale, so [set both](./configuration#range):
+
+<Demo id="radar">
+```ts file="<root>/demos/radar.ts"
+```
+</Demo>
+
+## Pie and doughnut charts
+
+Not supported: dragging a slice throws an error. Set `options.plugins.dragData` to `false` in these charts.

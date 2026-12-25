@@ -1,0 +1,49 @@
+---
+description: Keep a point fixed, discard a value or store the result of a drag.
+---
+
+# Callbacks
+
+`onDragStart`, `onDrag` and `onDragEnd` are set in `options.plugins.dragData`. Each receives the mouse or touch event, the index of the dataset, the index of the point in it and the value of the point.
+
+| Callback      | Called                                  | `value`                                                              | Returning `false`                    |
+| ------------- | --------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
+| `onDragStart` | once, when a draggable point is pressed | the point as it is                                                   | cancels the drag                     |
+| `onDrag`      | on every move                           | the new point, [rounded](./rounding-and-snapping), not stored yet    | discards the value; the drag goes on |
+| `onDragEnd`   | once, on release                        | the stored point, after the [magnet](./rounding-and-snapping#magnet) | has no effect                        |
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				// the first point of the first dataset stays where it is
+				onDragStart: (event, datasetIndex, index) => {
+					if (datasetIndex === 0 && index === 0) return false;
+				},
+				// values cannot be dragged below zero
+				onDrag: (event, datasetIndex, index, value) => {
+					if ((value as number) < 0) return false;
+				},
+				onDragEnd: (event, datasetIndex, index, value) => {
+					console.log(
+						`Point ${index} of dataset ${datasetIndex} is now ${value}`,
+					);
+				},
+			},
+		},
+	},
+});
+```
+
+## The value
+
+`value` has the shape of your data: a number, an `{ x, y }` object or, for floating bars, a `[start, end]` array. TypeScript only knows the union of the shapes that the chart type accepts, hence the `value as number` above.
+
+## Details
+
+- When `onDragStart` returns `false`, `onDrag` and `onDragEnd` are not called. For a point with dragging [disabled](./configuration), no callback is called.
+- A click on a point, without a move, calls `onDragStart` and `onDragEnd`.
+- `onDrag` may change other points of the chart. They are redrawn together with the dragged one, unless it returns `false`. The [Gantt demo](/demos/#gantt) moves the neighbours of the dragged bar this way.

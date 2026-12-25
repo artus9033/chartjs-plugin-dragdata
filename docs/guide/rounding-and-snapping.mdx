@@ -1,0 +1,71 @@
+---
+description: Limit dragged values to a number of decimal places, or snap them to values of your choice.
+---
+
+# Rounding and snapping
+
+## Rounding
+
+A dragged point takes the exact value under the cursor, such as `25.85394581861013`. `round` is the number of decimal places to keep:
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	data,
+	options: {
+		plugins: {
+			// 25.85394581861013 becomes 25.9; with 0 it becomes 26
+			dragData: { round: 1 },
+		},
+	},
+});
+```
+
+Values are rounded during the drag, on both axes, before `onDrag` is called.
+
+## Magnet
+
+`magnet.to` is called once, when the drag ends, also after a click on a point without a move. It receives the data point and returns the one to store instead:
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				magnet: {
+					// snap to the nearest multiple of 5
+					to: (value) => Math.round((value as number) / 5) * 5,
+				},
+			},
+		},
+	},
+});
+```
+
+`onDragEnd` receives the returned value.
+
+Like the `value` of the [callbacks](./callbacks#the-value), the point has the shape of your data. Return the same shape, and keep the properties you do not change:
+
+```ts
+new Chart(canvas, {
+	type: "bubble",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				dragX: true,
+				magnet: {
+					// snap x to whole numbers, leave y and r alone
+					to: (value) => {
+						const point = value as { x: number; y: number; r: number };
+
+						return { ...point, x: Math.round(point.x) };
+					},
+				},
+			},
+		},
+	},
+});
+```
