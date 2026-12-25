@@ -873,17 +873,246 @@ const BAR_GRAB_INSET_PX = 3;
 			});
 		});
 
+		describe("values returned by onDrag & onDragEnd", () => {
+			it("applies a value returned by onDrag / onDragEnd instead of the computed one", () => {
+				const onDragEnd = vi.fn(() => 0);
+				const chart = createLineChart({
+					// clamp to 25, regardless of how far the point is dragged in a single move
+					onDrag: (_event, _datasetIndex, _index, value) =>
+						Math.min(value as number, 25),
+					onDragEnd,
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { y: 45 }, { moves: 1 });
+
+				expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
+					expect.any(MouseEvent),
+					0,
+					1,
+					25,
+				);
+				expect(chart.data.datasets[0].data).toEqual([10, 0, 30]);
+			});
+
+			it("still discards the new value when onDrag returns false", () => {
+				const chart = createLineChart({
+					onDrag: (_event, _datasetIndex, _index, value) =>
+						(value as number) > 27.5 ? false : 12.5,
+				});
+
+				// 20 -> 25 (replaced by 12.5) -> 30 (discarded)
+				dragDataPoint(chart, SECOND_POINT, { y: 30 }, { moves: 2 });
+
+				expect(chart.data.datasets[0].data[1]).toBe(12.5);
+			});
+
+			it("stores the returned value as is, whatever `round` & the range of the axis are", () => {
+				const chart = createScatterChart({
+					dragX: true,
+					round: { x: 0, y: 1 },
+					onDrag: () => ({ x: 20.123, y: 51.987 }),
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 30, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: 20.123,
+					y: 51.987,
+				});
+			});
+
+			it("merges a returned object into the data point, keeping its per-point dragData", () => {
+				const chart = createChart({
+					type: "scatter",
+					data: {
+						datasets: [
+							{
+								data: [
+									{ x: 10, y: 10 },
+									{ x: 20, y: 20, dragData: { dragX: true, dragY: false } },
+								],
+							},
+						],
+					},
+					options: {
+						scales: { x: { min: 0, max: 50 }, y: { min: 0, max: 50 } },
+						plugins: {
+							dragData: {
+								round: 0,
+								// keep x in steps of 10
+								onDrag: (_event, _datasetIndex, _index, value) => {
+									const { x, y } = value as { x: number; y: number };
+
+									return { x: Math.round(x / 10) * 10, y };
+								},
+							},
+						},
+					},
+				});
+
+				// (20, 20) -> (24, 30) -> (28, 40): the override keeps applying on the 2nd move, so only x is dragged
+				dragDataPoint(chart, SECOND_POINT, { x: 28, y: 40 }, { moves: 2 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: 30,
+					y: 20,
+					dragData: { dragX: true, dragY: false },
+				});
+			});
+
+			it("does not snap a value returned by onDrag during the drag, but when the drag ends", () => {
+				const magnetTo = vi.fn(
+					(value: unknown) => Math.round((value as number) / 10) * 10,
+				);
+				const shownDuringDrag: unknown[] = [];
+				const onDragEnd = vi.fn();
+				const chart = createLineChart({
+					magnet: { to: magnetTo, applyDuringDrag: true },
+					onDrag: (_event, _datasetIndex, index, value) => {
+						shownDuringDrag.push(chart.data.datasets[0].data[index]);
+
+						return (value as number) + 3;
+					},
+					onDragEnd,
+				});
+
+				// 20 -> 28.5 (snapped to 30, replaced by 33) -> 37 (snapped to 40, replaced by 43)
+				dragDataPoint(chart, SECOND_POINT, { y: 37 }, { moves: 2 });
+
+				expect(shownDuringDrag).toEqual([20, 33]);
+				// the next move is computed from the cursor, not from the returned value
+				expect(magnetTo.mock.calls.map(([value]) => value)).toEqual([
+					expect.closeTo(28.5, DRAG_PRECISION),
+					expect.closeTo(37, DRAG_PRECISION),
+					43,
+				]);
+				expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
+					expect.any(MouseEvent),
+					0,
+					1,
+					40,
+				);
+				expect(chart.data.datasets[0].data[1]).toBe(40);
+			});
+
+			it("does not apply the magnet to a value returned by onDragEnd", () => {
+				const chart = createLineChart({
+					magnet: {
+						to: (value) => Math.round((value as number) / 10) * 10,
+						applyDuringDrag: true,
+					},
+					onDragEnd: (_event, _datasetIndex, _index, value) =>
+						(value as number) + 3,
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { y: 37 });
+
+				expect(chart.data.datasets[0].data[1]).toBe(43);
+			});
+
+			it("merges an object returned by onDragEnd into the data point, keeping its per-point dragData", () => {
+				const chart = createChart({
+					type: "scatter",
+					data: {
+						datasets: [
+							{
+								data: [
+									{ x: 10, y: 10 },
+									{ x: 20, y: 20, dragData: { dragX: true } },
+								],
+							},
+						],
+					},
+					options: {
+						scales: { x: { min: 0, max: 50 }, y: { min: 0, max: 50 } },
+						plugins: { dragData: { onDragEnd: () => ({ x: 1, y: 2 }) } },
+					},
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 30, y: 40 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: 1,
+					y: 2,
+					dragData: { dragX: true },
+				});
+			});
+
+			it("keeps the data point object that onDragEnd returns as it received it", () => {
+				let received: unknown;
+				const chart = createScatterChart({
+					onDragEnd: (_event, _datasetIndex, _index, value) =>
+						(received = value),
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { y: 40 });
+
+				expect(chart.data.datasets[0].data[1]).toBe(received);
+			});
+
+			it("replaces both ends of a floating bar with an array returned by onDragEnd", () => {
+				const chart = createChart({
+					type: "bar",
+					data: {
+						labels: ["a", "b"],
+						datasets: [
+							{
+								data: [
+									[5, 10],
+									[10, 20],
+								],
+							},
+						],
+					},
+					options: {
+						scales: { y: { min: 0, max: 50 } },
+						plugins: { dragData: { onDragEnd: () => [1, 2] } },
+					},
+				});
+				const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				dragBetweenPixels(
+					chart,
+					{ x: topEdge.x, y: topEdge.y + BAR_GRAB_INSET_PX },
+					{ x: topEdge.x, y: chart.scales.y.getPixelForValue(40) },
+				);
+
+				expect(chart.data.datasets[0].data[1]).toEqual([1, 2]);
+			});
+
+			it("stores nothing once onDragEnd has destroyed the chart", () => {
+				const chart = createLineChart({
+					onDragEnd: () => {
+						chart.destroy();
+
+						return 0;
+					},
+				});
+				const { data } = chart.data.datasets[0];
+
+				expect(() =>
+					dragDataPoint(chart, SECOND_POINT, { y: 35 }),
+				).not.toThrow();
+				expect(data[1]).toBeCloseTo(35, DRAG_PRECISION);
+			});
+		});
+
 		describe("tooltip", () => {
 			/**
 			 * Hovers the second point, so that Chart.js shows its tooltip, drags it & returns the number of points
 			 * that the tooltip showed at each call of onDrag.
 			 */
-			async function dragHoveredPoint(showTooltip?: boolean) {
+			async function dragHoveredPoint(
+				showTooltip?: boolean,
+				onDragResult?: number,
+			) {
 				const shownDuringDrag: number[] = [];
 				const chart = createLineChart({
 					showTooltip,
 					onDrag: () => {
 						shownDuringDrag.push(chart.tooltip!.getActiveElements().length);
+
+						return onDragResult;
 					},
 				});
 				// Chart.js handles the events of the canvas in the next animation frame
@@ -923,6 +1152,20 @@ const BAR_GRAB_INSET_PX = 3;
 
 				// the tooltip is back with the next mouse event after the drag
 				await hover();
+			});
+
+			it("shows a value returned by onDrag in the tooltip", async () => {
+				const { chart } = await dragHoveredPoint(undefined, 12.5);
+
+				expect(chart.tooltip!.dataPoints[0].raw).toBe(12.5);
+			});
+
+			it("keeps the tooltip hidden with showTooltip: false when onDrag returns a value", async () => {
+				const { chart, shownDuringDrag } = await dragHoveredPoint(false, 12.5);
+
+				expect(shownDuringDrag).toEqual([1, 0, 0]);
+				expect(chart.tooltip!.opacity).toBe(0);
+				expect(chart.data.datasets[0].data[1]).toBe(12.5);
 			});
 		});
 

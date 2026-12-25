@@ -1,16 +1,16 @@
 ---
-description: Keep a point fixed, discard a value or store the result of a drag.
+description: Keep a point fixed, discard or replace a value, or store the result of a drag.
 ---
 
 # Callbacks
 
 `onDragStart`, `onDrag` and `onDragEnd` are set in `options.plugins.dragData`. Each receives the mouse or touch event, the index of the dataset, the index of the point in it and the value of the point.
 
-| Callback      | Called                                  | `value`                                                                                                                                           | Returning `false`                    |
-| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `onDragStart` | once, when a draggable point is pressed | the point as it is                                                                                                                                | cancels the drag                     |
-| `onDrag`      | on every move                           | the new point, [rounded](./rounding-and-snapping) and, with [`applyDuringDrag`](./rounding-and-snapping#during-the-drag), snapped; not stored yet | discards the value; the drag goes on |
-| `onDragEnd`   | once, on release                        | the stored point, after the [magnet](./rounding-and-snapping#magnet)                                                                              | has no effect                        |
+| Callback      | Called                                  | `value`                                                                                                                                           | Return value                                                                                       |
+| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `onDragStart` | once, when a draggable point is pressed | the point as it is                                                                                                                                | `false` cancels the drag                                                                           |
+| `onDrag`      | on every move                           | the new point, [rounded](./rounding-and-snapping) and, with [`applyDuringDrag`](./rounding-and-snapping#during-the-drag), snapped; not stored yet | `false` discards the value, and the drag goes on; a data point [replaces it](#replacing-the-value) |
+| `onDragEnd`   | once, on release                        | the stored point, after the [magnet](./rounding-and-snapping#magnet)                                                                              | a data point [replaces the value](#replacing-the-value)                                            |
 
 ```ts
 new Chart(canvas, {
@@ -41,6 +41,35 @@ new Chart(canvas, {
 ## The value
 
 `value` has the shape of your data: a number, an `{ x, y }` object or, for floating bars, a `[start, end]` array. TypeScript only knows the union of the shapes that the chart type accepts, hence the `value as number` above.
+
+## Replacing the value
+
+`onDrag` and `onDragEnd` can return a data point, which is stored instead of `value`. Returning `false` from `onDrag` leaves a point that is dragged fast wherever its last accepted value was; returning the limit puts it exactly there:
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				// values stop at 20, however fast the point is dragged
+				onDrag: (event, datasetIndex, index, value) => {
+					if ((value as number) > 20) return 20;
+				},
+			},
+		},
+	},
+});
+```
+
+The returned data point has to have the shape of the dragged one: a number for a number, an array of numbers of the same length for a floating bar, an object with `x` and `y` of the same types for an object. The numbers have to be finite. Any other return value, such as `true`, a string, a Promise or an object without `x` or `y`, is ignored.
+
+- It is stored as it is: it is not [rounded](./rounding-and-snapping#rounding), not limited to the [range](./configuration#range) of the axis and, during the drag, not snapped by the [magnet](./rounding-and-snapping#during-the-drag).
+- A returned object is merged into the data point, which keeps its other properties, such as `dragData` or the `r` of a bubble, unless the object sets them.
+- The next move starts from the cursor again, not from the returned value. Only what the drag does not change, such as the other end of a floating bar, stays as it was returned.
+- When the drag ends, the magnet is applied to the stored value, also if `onDrag` returned it. A value that `onDragEnd` returns is final: the magnet is not applied to it.
+- The [tooltip](./configuration#tooltip) shows the stored value.
 
 ## Details
 

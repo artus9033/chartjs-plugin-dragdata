@@ -50,8 +50,9 @@ new Chart(document.getElementById("chart"), {
 		plugins: {
 			dragData: {
 				round: 1,
-				onDragEnd: (event, datasetIndex, index, value) =>
-					console.log(index, value),
+				onDragEnd: (event, datasetIndex, index, value) => {
+					console.log(index, value);
+				},
 			},
 		},
 	},
