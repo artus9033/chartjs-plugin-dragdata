@@ -1,0 +1,38 @@
+import { PackageManagerTabs } from "@rspress/core/theme";
+
+# Getting started
+
+chartjs-plugin-dragdata makes the data points of a [Chart.js](https://www.chartjs.org/) chart draggable, with mouse and touch. It works with Chart.js 4 and 3.
+
+## Installation
+
+<PackageManagerTabs command="install chartjs-plugin-dragdata" />
+
+Or load it from a CDN, after Chart.js:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@latest/dist/chartjs-plugin-dragdata.min.js"></script>
+```
+
+## Usage
+
+Import the plugin once. It registers itself with Chart.js and applies to every chart:
+
+```ts
+import "chartjs-plugin-dragdata";
+```
+
+:::warning
+
+Automatic registration is deprecated and will be removed in v3.0.0. From then on, register the plugin yourself, as described in the [Chart.js documentation](https://www.chartjs.org/docs/latest/developers/plugins.html#using-plugins).
+
+:::
+
+Points can now be dragged along the y-axis. To change that, set `options.plugins.dragData` to a [`PluginConfiguration`](/api/#pluginconfiguration), or to `false` to turn dragging off for a chart:
+
+<Demo id="line-linear">
+```ts file="<root>/demos/line-linear.ts"
+```
+</Demo>
+
+See the [demos](/demos/) for other chart types.

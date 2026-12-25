@@ -1,0 +1,11 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"tsconfig": "tsconfig.build.json",
+	"excludeInternal": true,
+	"excludeTags": ["@example"],
+	"useCodeBlocks": true,
+	"typeAliasPropertiesFormat": "table",
+	"parametersFormat": "table",
+	"groupOrder": ["Configuration", "Callbacks", "Types"],
+	"sort": ["source-order"]
+}

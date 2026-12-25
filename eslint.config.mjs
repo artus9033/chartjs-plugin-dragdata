@@ -29,7 +29,7 @@ export default defineConfig([
 			"dist",
 			"coverage",
 			".github",
-			"docs",
+			"doc_build",
 			"pages/dist-demos",
 			"pages/dist-e2e",
 			"src/util/typings.d.ts",
@@ -49,7 +49,12 @@ export default defineConfig([
 			},
 		},
 		settings: {
-			"import-x/resolver-next": [createTypeScriptImportResolver()],
+			"import-x/resolver-next": [
+				createTypeScriptImportResolver({
+					project: ["tsconfig.json", "tsconfig.docs.json"],
+					noWarnOnMultipleProjects: true,
+				}),
+			],
 		},
 		rules: {
 			"import-x/no-unresolved": "error",
@@ -65,7 +70,7 @@ export default defineConfig([
 		extends: [tseslint.configs.base],
 		languageOptions: {
 			parserOptions: {
-				project: "./tsconfig.eslint.json",
+				project: ["./tsconfig.eslint.json", "./tsconfig.docs.json"],
 			},
 		},
 		rules: {
@@ -133,12 +138,20 @@ export default defineConfig([
 						"*.config.mjs",
 						"*.config.mts",
 						"*.config.ts",
+						"docs/**/*.tsx",
 						"pages/**/*.ts",
 						"pages/**/*.js",
 						"scripts/**/*.mts",
 					],
 				},
 			],
+		},
+	},
+	{
+		// demos are written like application code, which imports the plugin by its package name
+		files: ["demos/**/*.ts"],
+		rules: {
+			"import-x/no-extraneous-dependencies": "off",
 		},
 	},
 ]);
