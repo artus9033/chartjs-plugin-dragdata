@@ -1,3 +1,4 @@
+/** @internal */
 export type DraggingConfiguration = Record<
 	| "chartDraggingDisabled"
 	| "datasetDraggingDisabled"
@@ -7,6 +8,7 @@ export type DraggingConfiguration = Record<
 	boolean
 >;
 
+/** @internal */
 export type AxisDraggingConfiguration = Pick<
 	DraggingConfiguration,
 	"xAxisDraggingDisabled" | "yAxisDraggingDisabled"
