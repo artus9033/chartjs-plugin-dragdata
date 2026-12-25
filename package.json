@@ -126,7 +126,6 @@
 		"release-it": "^21.3.0",
 		"resize-observer-polyfill": "^1.5.1",
 		"rollup": "^5.2.1",
-		"rollup-plugin-copy": "^3.5.0",
 		"rollup-plugin-istanbul": "^6.0.0",
 		"signale": "^1.4.0",
 		"ts-node": "^10.9.2",

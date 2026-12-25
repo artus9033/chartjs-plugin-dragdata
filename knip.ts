@@ -16,16 +16,11 @@ const config: KnipConfig = {
 		"@commitlint/config-conventional", // false positive
 		"@types/ejs", // false positive
 		"@vue/vue3-jest", // false positive
-		"babel-jest", // false positive
-		"canvas", // false positive
 		"chartjs-adapter-date-fns", // false positive
 		"chartjs-plugin-datalabels", // false positive
 		"date-fns", // false positive
 		"ejs", // false positive
-		"jest-environment-jsdom", // false positive
 		"lint-staged", // false positive
-		"resize-observer-polyfill", // false positive
-		"rollup-plugin-copy", // false positive
 		"ts-node", // false positive
 		"yaml", // false positive
 	],
