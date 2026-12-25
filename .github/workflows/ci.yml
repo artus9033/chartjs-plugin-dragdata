@@ -78,3 +78,25 @@ jobs:
           files: ./coverage/e2e/lcov.info
           flags: e2e
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  chartjs-3-compatibility:
+    name: Run unit tests against Chart.js 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+
+      # the oldest version allowed by peerDependencies; the main job tests the locked (newest) one
+      - name: Install Chart.js 3
+        run: npm install --no-save chart.js@3.9.1
+
+      # the integration tests need react-chartjs-2 & vue-chartjs, which only support Chart.js 4
+      - name: Run unit tests
+        run: npm run test:unit
