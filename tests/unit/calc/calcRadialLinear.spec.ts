@@ -81,7 +81,7 @@ const rAxisID = "y";
 						};
 					}),
 					getValueForDistanceFromCenter: jest.fn((d) => {
-						let v = 0;
+						let v: number;
 						let scalingFactor = MOCK_DRAWING_AREA / (MOCK_MAX - MOCK_MIN);
 						if (chartInstance.scales[rAxisID].options.reverse) {
 							v = MOCK_MAX - d / scalingFactor;

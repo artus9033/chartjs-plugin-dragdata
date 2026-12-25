@@ -1,15 +1,29 @@
-import callstackConfig from "@callstack/eslint-config/react.flat.js";
-// false-positives below:
-// eslint-disable-next-line import/no-unresolved
 import cspellConfigs from "@cspell/eslint-plugin/configs";
-// eslint-disable-next-line import/no-unresolved
-import tsEslintParser from "@typescript-eslint/parser";
+import js from "@eslint/js";
 
 import eslintConfigPrettier from "eslint-config-prettier";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
+import { importX } from "eslint-plugin-import-x";
+import pluginJest from "eslint-plugin-jest";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
+import pluginPromise from "eslint-plugin-promise";
+import restrictedGlobals from "eslint-restricted-globals";
+import { defineConfig } from "eslint/config";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
-/** @type {import('eslint').Linter.Config} */
-export default [
+// taken from Jest's default "testMatch" config
+const TEST_PATTERNS = [
+	"**/__tests__/**/*.[jt]s?(x)",
+	"**/?(*.)+(spec|test).[tj]s?(x)",
+];
+
+const NO_UNUSED_VARS_OPTIONS = {
+	argsIgnorePattern: "^_",
+	caughtErrorsIgnorePattern: "^_",
+};
+
+export default defineConfig([
 	{
 		ignores: [
 			"dist",
@@ -22,7 +36,61 @@ export default [
 			"src/util/typings.d.ts",
 		],
 	},
-	...callstackConfig,
+	js.configs.recommended,
+	pluginPromise.configs["flat/recommended"],
+	{
+		plugins: {
+			"import-x": importX,
+		},
+		languageOptions: {
+			globals: {
+				...globals.es2015,
+				...globals.node,
+				...globals.browser,
+			},
+		},
+		settings: {
+			"import-x/resolver-next": [createTypeScriptImportResolver()],
+		},
+		rules: {
+			"import-x/no-unresolved": "error",
+			"no-restricted-globals": ["error", ...restrictedGlobals],
+			"no-restricted-syntax": ["error", "WithStatement"],
+			"no-constant-binary-expression": "error",
+			"promise/prefer-await-to-then": "warn",
+			"require-await": "error",
+		},
+	},
+	{
+		files: ["**/*.ts", "**/*.tsx"],
+		extends: [tseslint.configs.base],
+		languageOptions: {
+			parserOptions: {
+				project: "./tsconfig.eslint.json",
+			},
+		},
+		rules: {
+			"@typescript-eslint/no-floating-promises": "error",
+			"@typescript-eslint/no-unused-vars": ["error", NO_UNUSED_VARS_OPTIONS],
+			"@typescript-eslint/prefer-optional-chain": "error",
+			"no-dupe-class-members": "off",
+			"no-undef": "off",
+			"no-unused-vars": "off",
+		},
+	},
+	{
+		files: ["**/*.js", "**/*.jsx", "**/*.mjs"],
+		rules: {
+			"no-unused-vars": ["error", NO_UNUSED_VARS_OPTIONS],
+		},
+	},
+	{
+		files: TEST_PATTERNS,
+		extends: [pluginJest.configs["flat/recommended"]],
+		languageOptions: {
+			globals: globals.jest,
+		},
+	},
 	cspellConfigs.recommended,
 	{
 		rules: {
@@ -36,22 +104,13 @@ export default [
 			],
 		},
 	},
-	{
-		files: ["*.ts", "*.tsx", "*.d.ts"],
-		languageOptions: {
-			parser: tsEslintParser,
-			parserOptions: {
-				project: "./tsconfig.eslint.json",
-			},
-		},
-	},
 	eslintConfigPrettier,
 	eslintPluginPrettierRecommended,
 	{
 		rules: {
-			"import/order": "off", // handled by prettier & @trivago/prettier-plugin-sort-imports
+			"import-x/order": "off", // handled by prettier & @trivago/prettier-plugin-sort-imports
 			"prettier/prettier": ["error"],
-			"import/no-extraneous-dependencies": [
+			"import-x/no-extraneous-dependencies": [
 				"error",
 				{
 					devDependencies: [
@@ -72,4 +131,4 @@ export default [
 			],
 		},
 	},
-];
+]);
