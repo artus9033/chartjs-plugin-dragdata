@@ -31,10 +31,10 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build plugin bundles
-        run: npm run build
+        run: pnpm run build
 
       - name: Build E2E pages & demos
-        run: npm run build:pages
+        run: pnpm run build:pages
 
       - name: Upload demos artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

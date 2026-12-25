@@ -31,25 +31,25 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Install playwright dependency libraries
-        run: npx playwright install-deps
+        run: pnpm exec playwright install-deps
 
       - name: Build plugin bundles
-        run: npm run build
+        run: pnpm run build
 
       - name: Build E2E pages & demos
-        run: npm run build:pages
+        run: pnpm run build:pages
 
       - name: Run ESLint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Run type checks
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Run knip
-        run: npm run knip
+        run: pnpm run knip
 
       - name: Run tests
-        run: npm test
+        run: pnpm test
 
       # Codecov merges the uploads of a commit, the flags tell the test layers apart
       - name: Upload unit tests coverage to Codecov
@@ -95,8 +95,8 @@ jobs:
 
       # the oldest version allowed by peerDependencies; the main job tests the locked (newest) one
       - name: Install Chart.js 3
-        run: npm install --no-save chart.js@3.9.1
+        run: pnpm add --save-dev chart.js@3.9.1
 
       # the integration tests need react-chartjs-2 & vue-chartjs, which only support Chart.js 4
       - name: Run unit tests
-        run: npm run test:unit
+        run: pnpm run test:unit
