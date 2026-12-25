@@ -19,6 +19,31 @@ Importing the plugin no longer registers it. Register it yourself, once, as any 
 
 The same goes for the script loaded from a CDN: pass its global `ChartJSDragDataPlugin` to `Chart.register()`.
 
+### Dragging has to be enabled in each chart
+
+The plugin used to make the points of every chart draggable, unless a chart had `dragData: false`. Now it only handles charts that set `options.plugins.dragData` to `true` or to an options object, and adds no listeners to the canvas of the others. Charts that already pass options need no change. To the others, add:
+
+```diff
+  options: {
++   plugins: { dragData: true },
+  },
+```
+
+Or enable dragging in every chart, as before, with `Chart.defaults.plugins.dragData = true`.
+
+### A drag starts on a point unless `intersect` is `false`
+
+If a chart set `interaction` without `intersect`, a drag could start anywhere in the chart area. Now `intersect` is `true` unless it is set, as in Chart.js. To keep the old behaviour:
+
+```diff
+- interaction: { mode: "nearest" },
++ interaction: { mode: "nearest", intersect: false },
+```
+
+### `showTooltip: false` hides the tooltip
+
+`showTooltip: false` used to leave the tooltip animation on during a drag and nothing else. Now it hides the tooltip during a drag. Remove the option to keep the tooltip.
+
 ### The bundles are renamed
 
 If you import the package by its name, nothing changes. If you refer to a file in `dist/`:
@@ -50,6 +75,9 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 
 - The plugin no longer contains D3: it handles mouse and touch events itself.
 - The types of the options and callbacks, such as `PluginConfiguration` and `DragEventCallback`, can be imported from the package: see [TypeScript](./getting-started#typescript).
+- A press that grabs no point is passed on to other listeners, so the plugin works next to others such as chartjs-plugin-zoom, with drag-to-zoom or panning: see [Using with other plugins](./configuration#using-with-other-plugins).
+- `Chart.defaults.plugins.dragData = true` enables dragging in every chart: see [Enabling dragging in every chart](./configuration#enabling-dragging-in-every-chart).
+- Changing `options.plugins.dragData` and calling `chart.update()` adds and removes the listeners of the plugin: see [Enabling and disabling dragging at runtime](./configuration#enabling-and-disabling-dragging-at-runtime).
 
 ## Fixed
 
@@ -61,3 +89,6 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 - A touch drags the point under the finger that started it, also while another finger rests on the screen. The position of the first finger on the screen used to be taken.
 - A click next to the data points no longer switches the animation of the tooltip off, in a chart that sets options of the tooltip.
 - The package no longer installs `d3-drag`, `d3-selection` and `playwright-test-coverage` alongside the plugin.
+- A drag that `onDragStart` cancels no longer leaves the tooltip animation disabled.
+- Disabling dragging during a drag, in `onDrag` for example, cancels the drag: the point stays where it is and `onDragEnd` is not called.
+- A `round` in `Chart.defaults.plugins.dragData` no longer rounds the values of stacked bars. Of the defaults, [only the callbacks are used](./configuration#enabling-dragging-in-every-chart).

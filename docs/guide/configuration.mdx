@@ -10,12 +10,12 @@ Every option is listed in the [API reference](/api/#pluginconfiguration).
 
 `dragData` can be set at four levels:
 
-| Level      | Where                                                               | Value                                                                          |
-| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Chart      | `options.plugins.dragData`                                          | an [options object](/api/#pluginconfiguration), or `false` to disable dragging |
-| Dataset    | `data.datasets[i].dragData`                                         | `false` fixes the points of the dataset                                        |
-| Scale      | `options.scales[id].dragData`                                       | `false` disables dragging along the scale, `true` enables it for an x-axis     |
-| Data point | `data.datasets[i].data[j].dragData`, if the data point is an object | `false` fixes the point                                                        |
+| Level      | Where                                                               | Value                                                                                                        |
+| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Chart      | `options.plugins.dragData`                                          | `true` or an [options object](/api/#pluginconfiguration) enables dragging; `false`, or no value, disables it |
+| Dataset    | `data.datasets[i].dragData`                                         | `false` fixes the points of the dataset                                                                      |
+| Scale      | `options.scales[id].dragData`                                       | `false` disables dragging along the scale, `true` enables it for an x-axis                                   |
+| Data point | `data.datasets[i].data[j].dragData`, if the data point is an object | `false` fixes the point                                                                                      |
 
 ```ts
 new Chart(canvas, {
@@ -47,9 +47,26 @@ new Chart(canvas, {
 });
 ```
 
-A `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says.
+Dragging is enabled at the chart level only. A `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says.
 
 With Chart.js 3, TypeScript rejects `dragData` on a data point if the data is annotated with a Chart.js type such as `ChartData<"scatter">`. Data written inside `new Chart()` is not affected.
+
+## Enabling dragging in every chart
+
+`Chart.defaults.plugins.dragData = true` enables dragging in every chart. A chart is left out with `dragData: false`.
+
+An options object in the defaults enables dragging in every chart as well, but of its properties only the callbacks are used, and only by charts that do not set `dragData: true` themselves. Set the other options in each chart.
+
+## Enabling and disabling dragging at runtime
+
+Change the option and call `chart.update()`:
+
+```js
+chart.options.plugins.dragData = false;
+chart.update();
+```
+
+The plugin then removes its listeners from the canvas, and adds them again when the option is set back to `true` or to an options object. If dragging is disabled during a drag, in `onDrag` for example, the drag is cancelled: the point stays where it is and `onDragEnd` is not called.
 
 ## Axes
 
@@ -70,7 +87,7 @@ A value cannot be dragged out of the current range of its axis. Without `min` an
 
 ## Which point is dragged
 
-The plugin asks Chart.js which element is under the cursor, using the [`interaction`](https://www.chartjs.org/docs/latest/configuration/interactions.html) options of the chart, and drags the first one. The default is `{ mode: "nearest", intersect: true }`, so a drag has to start on a point or inside a bar. Unlike Chart.js, the plugin takes an `interaction` that does not set `intersect` as `intersect: false`.
+The plugin asks Chart.js which element is under the cursor, using the [`interaction`](https://www.chartjs.org/docs/latest/configuration/interactions.html) options of the chart, and drags the first one. The default is `{ mode: "nearest", intersect: true }`, so a drag has to start on a point or inside a bar. As in Chart.js, `intersect` stays `true` if your `interaction` does not set it.
 
 With `interaction: { mode: "nearest", intersect: false }`, a drag can start anywhere in the chart area.
 
@@ -78,4 +95,15 @@ Custom modes work too: see the [custom interaction mode demo](/demos/#line-linea
 
 ## Tooltip
 
-During a drag the tooltip stays on the dragged point and shows its changing value. To drag without a tooltip, disable it in Chart.js with `options.plugins.tooltip.enabled: false`.
+During a drag the tooltip stays on the dragged point and shows its changing value. With `showTooltip: false` it disappears at the first move of a drag and comes back after it. To have no tooltip at all, disable it in Chart.js with `options.plugins.tooltip.enabled: false`.
+
+## Using with other plugins
+
+A press that grabs a point belongs to the plugin: other listeners on the canvas, and so other plugins, do not see its `pointerdown`, `mousedown` or `touchstart`, nor the mouse and touch events that follow until the release. Every other press is passed on: one on an empty area or on a point that is not draggable. Of a press that `onDragStart` cancelled, only the `pointerdown` is withheld.
+
+So [chartjs-plugin-zoom](https://www.chartjs.org/chartjs-plugin-zoom/latest/) works next to it, with drag-to-zoom as well as with panning. In this demo, drag a point to move it, and drag from anywhere else to zoom in. A double click resets the zoom:
+
+<Demo id="line-zoom">
+```ts file="<root>/demos/line-zoom.ts"
+```
+</Demo>

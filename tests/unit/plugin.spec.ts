@@ -1,6 +1,6 @@
 /* eslint-disable vitest/no-standalone-expect */
 // above: mitigate ESLint false-positive due to wrapping inside conditional test / it.skip
-import type { Plugin } from "chart.js";
+import type { InteractionItem, Plugin } from "chart.js";
 import { Chart } from "chart.js";
 import { afterEach, beforeEach, describe, expect, it, test, vi } from "vitest";
 
@@ -44,10 +44,22 @@ vi.mock("../../src/util", () => ({
 			: describe.skip)(`${chartType} chart`, () => {
 			let chartInstance: Chart<typeof chartType>;
 
+			/** makes the mocked dragStartCallback grab a data point (or not), which controls whether the gesture is tracked */
+			const mockDragStartGrabbing = (grabs: boolean) =>
+				vi
+					.mocked(util.dragStartCallback)
+					.mockImplementation((_event, _chart, state) => {
+						state!.element = grabs
+							? ({ datasetIndex: 0, index: 0 } as InteractionItem)
+							: null;
+					});
+
 			beforeEach(() => {
 				Chart.register(ChartJSDragDataPlugin);
 
 				chartInstance = setupChartInstance(chartType);
+
+				mockDragStartGrabbing(true);
 			});
 
 			afterEach(() => {
@@ -386,6 +398,195 @@ vi.mock("../../src/util", () => ({
 					} finally {
 						vi.useRealTimers();
 					}
+				},
+			);
+
+			(unitTestCategoryAllowed("pluginEnablement") ? test : it.skip)(
+				"should not bind drag listeners when the plugin is not enabled for the chart",
+				() => {
+					for (const pluginsOptions of [{}, { dragData: false }]) {
+						chartInstance.destroy();
+						// note: the base options are overridden, since they enable the plugin by default
+						chartInstance = setupChartInstance(chartType, undefined, {
+							baseOptions: {
+								animation: false,
+								plugins: pluginsOptions,
+							} as any,
+						});
+
+						chartInstance.canvas.dispatchEvent(
+							new MouseEvent("mousedown", mouseEventInit(10, 15)),
+						);
+						chartInstance.canvas.dispatchEvent(
+							createTouchEvent("touchstart", [
+								{ identifier: 1, clientX: 10, clientY: 15 },
+							]),
+						);
+
+						expect(util.dragStartCallback).not.toHaveBeenCalled();
+					}
+				},
+			);
+
+			(unitTestCategoryAllowed("pluginEnablement") ? test : it.skip)(
+				"should pass through events of a gesture that did not grab any data point",
+				() => {
+					mockDragStartGrabbing(false);
+
+					document.body.appendChild(chartInstance.canvas);
+					const documentMouseDownListener = vi.fn();
+					document.addEventListener("mousedown", documentMouseDownListener);
+
+					try {
+						const mouseDownEvent = new MouseEvent(
+							"mousedown",
+							mouseEventInit(10, 15),
+						);
+						chartInstance.canvas.dispatchEvent(mouseDownEvent);
+
+						expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
+						// mousedown is never suppressed & bubbles up to other listeners
+						expect(documentMouseDownListener).toHaveBeenCalledTimes(1);
+						expect(mouseDownEvent.defaultPrevented).toBe(false);
+						expect(document.documentElement.style.userSelect).not.toBe("none");
+
+						const mouseMoveEvent = new MouseEvent(
+							"mousemove",
+							mouseEventInit(20, 15),
+						);
+						window.dispatchEvent(mouseMoveEvent);
+						const mouseUpEvent = new MouseEvent(
+							"mouseup",
+							mouseEventInit(20, 15),
+						);
+						window.dispatchEvent(mouseUpEvent);
+
+						expect(mouseMoveEvent.defaultPrevented).toBe(false);
+						expect(mouseUpEvent.defaultPrevented).toBe(false);
+						expect(util.updateData).not.toHaveBeenCalled();
+						expect(util.dragEndCallback).not.toHaveBeenCalled();
+
+						// the same applies to touch gestures
+						const touchMoveEvent = createTouchEvent("touchmove", [
+							{ identifier: 1, clientX: 20, clientY: 15 },
+						]);
+						chartInstance.canvas.dispatchEvent(
+							createTouchEvent("touchstart", [
+								{ identifier: 1, clientX: 10, clientY: 15 },
+							]),
+						);
+						chartInstance.canvas.dispatchEvent(touchMoveEvent);
+						chartInstance.canvas.dispatchEvent(
+							createTouchEvent("touchend", [
+								{ identifier: 1, clientX: 20, clientY: 15 },
+							]),
+						);
+
+						expect(util.dragStartCallback).toHaveBeenCalledTimes(2);
+						expect(touchMoveEvent.defaultPrevented).toBe(false);
+						expect(util.updateData).not.toHaveBeenCalled();
+						expect(util.dragEndCallback).not.toHaveBeenCalled();
+					} finally {
+						document.removeEventListener(
+							"mousedown",
+							documentMouseDownListener,
+						);
+						chartInstance.canvas.remove();
+					}
+				},
+			);
+
+			(unitTestCategoryAllowed("pluginEnablement") ? test : it.skip)(
+				"should bind & unbind drag listeners when the plugin is toggled at runtime",
+				() => {
+					const pressCanvas = () =>
+						chartInstance.canvas.dispatchEvent(
+							new MouseEvent("mousedown", mouseEventInit(10, 15)),
+						);
+					const releaseMouse = () =>
+						window.dispatchEvent(
+							new MouseEvent("mouseup", mouseEventInit(10, 15)),
+						);
+
+					// enabled initially (JsdomTestChartOptions sets dragData: true)
+					pressCanvas();
+					releaseMouse();
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
+
+					// disable with `false`
+					chartInstance.options.plugins!.dragData = false;
+					chartInstance.update();
+					pressCanvas();
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
+
+					// re-enable with an options object
+					chartInstance.options.plugins!.dragData = { dragY: true } as any;
+					chartInstance.update();
+					pressCanvas();
+					releaseMouse();
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(2);
+
+					// disable by removing the option
+					delete chartInstance.options.plugins!.dragData;
+					chartInstance.update();
+					pressCanvas();
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(2);
+
+					// enable again
+					chartInstance.options.plugins!.dragData = true;
+					chartInstance.update();
+					pressCanvas();
+					releaseMouse();
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(3);
+				},
+			);
+
+			(unitTestCategoryAllowed("pluginEnablement") ? test : it.skip)(
+				"should hide a mousedown that grabs a data point from canvas listeners bound before the plugin's",
+				() => {
+					// e.g. chartjs-plugin-zoom's listener, bound before the plugin gets enabled at runtime
+					const canvasListener = vi.fn();
+					chartInstance.options.plugins!.dragData = false;
+					chartInstance.update();
+					chartInstance.canvas.addEventListener("mousedown", canvasListener);
+					chartInstance.options.plugins!.dragData = true;
+					chartInstance.update();
+
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(10, 15)),
+					);
+					expect(canvasListener).not.toHaveBeenCalled();
+
+					// a mousedown that grabs nothing is passed through
+					mockDragStartGrabbing(false);
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					expect(canvasListener).toHaveBeenCalledOnce();
+				},
+			);
+
+			(unitTestCategoryAllowed("pluginEnablement") ? test : it.skip)(
+				"should bind drag listeners only once even if afterInit is run twice",
+				() => {
+					const plugin = Chart.registry.getPlugin(
+						ChartJSDragDataPlugin.id,
+					) as typeof ChartJSDragDataPlugin;
+
+					plugin.afterInit(chartInstance as any);
+					plugin.afterInit(chartInstance as any);
+
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(10, 15)),
+					);
+
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
 				},
 			);
 
