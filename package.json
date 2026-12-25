@@ -36,7 +36,8 @@
 		"test:e2e:headed": "pnpm run test:e2e:base --headed && pnpm run test:e2e:posttest",
 		"test:e2e:updateSnapshots": "pnpm run test:e2e:base --update-snapshots && pnpm run test:e2e:posttest",
 		"test:e2e:posttest": "node scripts/e2eCoverageReport.mts coverage/e2e/raw coverage/e2e",
-		"release": "release-it",
+		"changeset": "changeset",
+		"release": "changeset publish",
 		"knip": "knip"
 	},
 	"repository": {
@@ -57,13 +58,14 @@
 		"chart.js": "^3.9.1 || ^4.0.1"
 	},
 	"devDependencies": {
+		"@changesets/changelog-github": "^2.0.1",
+		"@changesets/cli": "^3.2.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@commitlint/types": "^21.3.0",
 		"@cspell/eslint-plugin": "^10.7.0",
 		"@eslint/js": "^10.0.1",
 		"@napi-rs/canvas": "^1.2.1",
 		"@playwright/test": "^1.66.1",
-		"@release-it/conventional-changelog": "^12.0.2",
 		"@rollup/plugin-commonjs": "^29.1.2",
 		"@rollup/plugin-node-resolve": "^16.1.0",
 		"@rollup/plugin-terser": "^1.1.0",
@@ -118,7 +120,6 @@
 		"react": "^19.3.1",
 		"react-chartjs-2": "^6.0.2",
 		"react-dom": "^19.3.1",
-		"release-it": "^21.3.0",
 		"resize-observer-polyfill": "^1.5.1",
 		"rollup": "^5.2.1",
 		"tslib": "^2.9.1",

@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - master
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # never cancel an in-progress publish, only queue the latest run
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Open the release PR or publish
+    # forks have neither the permissions nor the npm trusted publisher configuration
+    if: github.repository == 'artus9033/chartjs-plugin-dragdata'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: write # to push the release branch, tags & create GitHub releases
+      pull-requests: write # to open & update the "chore: release" PR
+      id-token: write # to publish to npm with trusted publishing (OIDC) & provenance
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+
+      # with pending changesets: opens / updates the "chore: release" PR;
+      # without (i.e. once that PR is merged): publishes to npm, tags & creates the GitHub release
+      - name: Open the release PR or publish to npm
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        with:
+          publish-script: pnpm run release
+          commit-message: "chore: release"
+          pr-title: "chore: release"
