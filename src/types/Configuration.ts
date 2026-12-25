@@ -96,15 +96,31 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 export type ScaleDraggingConfiguration = boolean;
 
 /**
+ * `dragX` and `dragY` of a single dataset or data point, set as its `dragData`.
+ *
+ * They replace the `dragX` and `dragY` of the chart, and those of a data point replace those of its dataset.
+ * An axis that is left out is decided by the level above.
+ *
+ * @group Configuration
+ */
+export type AxisDraggingOptions = {
+	/** Allows dragging along the x-axis. */
+	dragX?: boolean;
+
+	/** Allows dragging along the y-axis. */
+	dragY?: boolean;
+};
+
+/**
  * Per-dataset configuration, set as `dragData` on a dataset.
  *
  * @hidden
  */
-export type DatasetDraggingConfiguration = boolean;
+export type DatasetDraggingConfiguration = boolean | AxisDraggingOptions;
 
 /**
  * Per-data-point configuration, set as `dragData` on a data point (object data points only).
  *
  * @hidden
  */
-export type DataPointDraggingConfiguration = boolean;
+export type DataPointDraggingConfiguration = boolean | AxisDraggingOptions;

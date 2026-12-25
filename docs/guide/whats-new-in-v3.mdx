@@ -78,6 +78,7 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 - A press that grabs no point is passed on to other listeners, so the plugin works next to others such as chartjs-plugin-zoom, with drag-to-zoom or panning: see [Using with other plugins](./configuration#using-with-other-plugins).
 - `Chart.defaults.plugins.dragData = true` enables dragging in every chart: see [Enabling dragging in every chart](./configuration#enabling-dragging-in-every-chart).
 - Changing `options.plugins.dragData` and calling `chart.update()` adds and removes the listeners of the plugin: see [Enabling and disabling dragging at runtime](./configuration#enabling-and-disabling-dragging-at-runtime).
+- `dragX` and `dragY` can be set for a single dataset or data point: see [Axes of a dataset or a data point](./configuration#axes-of-a-dataset-or-a-data-point).
 
 ## Fixed
 
@@ -92,3 +93,5 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 - A drag that `onDragStart` cancels no longer leaves the tooltip animation disabled.
 - Disabling dragging during a drag, in `onDrag` for example, cancels the drag: the point stays where it is and `onDragEnd` is not called.
 - A `round` in `Chart.defaults.plugins.dragData` no longer rounds the values of stacked bars. Of the defaults, [only the callbacks are used](./configuration#enabling-dragging-in-every-chart).
+- A bar that cannot be dragged along the axis of its values, such as a horizontal bar without `dragX: true`, is no longer grabbed, and the callbacks are not called for it.
+- Radar and polar area charts follow `dragY` only: `dragX: true` no longer keeps their points draggable when `dragY` is `false`. See [Radar and polar area charts](./chart-types#radar-and-polar-area-charts).

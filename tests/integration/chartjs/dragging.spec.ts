@@ -2,6 +2,7 @@ import { fireEvent } from "@testing-library/dom";
 
 import Chart, {
 	type ChartConfiguration,
+	type ChartDataset,
 	type ChartOptions,
 	type ChartType,
 	type DefaultDataPoint,
@@ -586,6 +587,201 @@ const BAR_GRAB_INSET_PX = 3;
 			});
 		});
 
+		describe("per-dataset & per-data-point dragX / dragY", () => {
+			/** a scatter chart with datasets of points (10, 10), (20, 20), (30, 30) on [0, 50] x [0, 50] axes */
+			function createScatterChartWithDatasets(
+				datasets: Partial<ChartDataset<"scatter">>[],
+				options: ChartOptions<"scatter"> = {},
+			) {
+				return createChart({
+					type: "scatter",
+					data: {
+						datasets: datasets.map((dataset) => ({
+							data: [
+								{ x: 10, y: 10 },
+								{ x: 20, y: 20 },
+								{ x: 30, y: 30 },
+							],
+							...dataset,
+						})),
+					},
+					options: _.merge(
+						{ scales: { x: { min: 0, max: 50 }, y: { min: 0, max: 50 } } },
+						options,
+					),
+				});
+			}
+
+			it("enables dragX for a single dataset only", () => {
+				const chart = createScatterChartWithDatasets([
+					{ dragData: { dragX: true } },
+					{ data: [{ x: 40, y: 40 }] },
+				]);
+
+				dragDataPoint(chart, SECOND_POINT, { x: 30, y: 35 });
+				dragDataPoint(chart, { datasetIndex: 1, index: 0 }, { x: 15, y: 15 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: expect.closeTo(30, DRAG_PRECISION),
+					y: expect.closeTo(35, DRAG_PRECISION),
+				});
+				// the other dataset follows the chart-level defaults (y-axis only)
+				expect(chart.data.datasets[1].data[0]).toEqual({
+					x: 40,
+					y: expect.closeTo(15, DRAG_PRECISION),
+				});
+			});
+
+			it("lets a dataset override the chart-level dragX & dragY", () => {
+				const chart = createScatterChartWithDatasets(
+					[{ dragData: { dragX: false, dragY: true } }],
+					{ plugins: { dragData: { dragX: true, dragY: false } } },
+				);
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: 20,
+					y: expect.closeTo(35, DRAG_PRECISION),
+				});
+			});
+
+			it("falls back to the chart-level option for an axis omitted from the override", () => {
+				const chart = createScatterChartWithDatasets(
+					[{ dragData: { dragY: false } }],
+					{ plugins: { dragData: { dragX: true } } },
+				);
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: expect.closeTo(40, DRAG_PRECISION),
+					y: 20,
+				});
+			});
+
+			it("lets a data point override its dataset & keeps the override through repeated drags", () => {
+				const chart = createScatterChartWithDatasets([
+					{
+						dragData: { dragX: true },
+						data: [
+							{ x: 10, y: 10 },
+							{ x: 20, y: 20, dragData: { dragX: false } },
+							{ x: 30, y: 30 },
+						],
+					},
+				]);
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+				dragDataPoint(chart, SECOND_POINT, { x: 5, y: 15 });
+				dragDataPoint(chart, { datasetIndex: 0, index: 2 }, { x: 40, y: 45 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: 20,
+					y: expect.closeTo(15, DRAG_PRECISION),
+					dragData: { dragX: false },
+				});
+				expect(chart.data.datasets[0].data[2]).toEqual({
+					x: expect.closeTo(40, DRAG_PRECISION),
+					y: expect.closeTo(45, DRAG_PRECISION),
+				});
+			});
+
+			it("does not enable an axis whose scale has dragData: false", () => {
+				const chart = createScatterChartWithDatasets(
+					[
+						{
+							dragData: { dragX: true },
+							data: [{ x: 20, y: 20, dragData: { dragX: true } }],
+						},
+					],
+					{ scales: { x: { dragData: false } } },
+				);
+
+				dragDataPoint(chart, { datasetIndex: 0, index: 0 }, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[0]).toEqual({
+					x: 20,
+					y: expect.closeTo(35, DRAG_PRECISION),
+					dragData: { dragX: true },
+				});
+			});
+
+			it("does not let an override enable dragging of a chart with dragData: false", () => {
+				const chart = createScatterChartWithDatasets(
+					[{ dragData: { dragX: true, dragY: true } }],
+					{ plugins: { dragData: false } },
+				);
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({ x: 20, y: 20 });
+			});
+
+			it("does nothing on a chart that does not opt in", () => {
+				const chart = createScatterChartWithDatasets([
+					{ dragData: { dragX: true, dragY: true } },
+				]);
+				// createChart enables dragging by default
+				delete chart.options.plugins!.dragData;
+				chart.update();
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({ x: 20, y: 20 });
+			});
+
+			it("does not let a data point override enable dragging of a dataset with dragData: false", () => {
+				const onDragStart = vi.fn();
+				const chart = createScatterChartWithDatasets(
+					[
+						{
+							dragData: false,
+							data: [{ x: 20, y: 20, dragData: { dragX: true, dragY: true } }],
+						},
+					],
+					{ plugins: { dragData: { onDragStart } } },
+				);
+
+				dragDataPoint(chart, { datasetIndex: 0, index: 0 }, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[0]).toEqual({
+					x: 20,
+					y: 20,
+					dragData: { dragX: true, dragY: true },
+				});
+				expect(onDragStart).not.toHaveBeenCalled();
+			});
+
+			it("does not grab a point of a radar dataset with dragY: false, even with dragX: true", () => {
+				const onDragStart = vi.fn();
+				const chart = createChart({
+					type: "radar",
+					data: {
+						labels: ["a", "b", "c", "d"],
+						datasets: [{ data: [10, 20, 30, 40], dragData: { dragY: false } }],
+					},
+					options: {
+						scales: { r: { min: 0, max: 50 } },
+						plugins: { dragData: { dragX: true, onDragStart } },
+					},
+				});
+				const rScale = chart.scales.r as any;
+				const start = getDataPointPixelPosition(chart, {
+					datasetIndex: 0,
+					index: 0,
+				});
+
+				dragBetweenPixels(chart, start, {
+					x: rScale.xCenter,
+					y: rScale.yCenter - rScale.getDistanceFromCenterForValue(35),
+				});
+
+				expect(chart.data.datasets[0].data[0]).toBe(10);
+				expect(onDragStart).not.toHaveBeenCalled();
+			});
+		});
+
 		describe("callbacks", () => {
 			it("calls onDragStart, onDrag & onDragEnd in order, with the event, dataset index, point index & value", () => {
 				const calls: string[] = [];
@@ -823,6 +1019,47 @@ const BAR_GRAB_INSET_PX = 3;
 				);
 
 				expect(chart.data.datasets[0].data[1]).toBeCloseTo(35, DRAG_PRECISION);
+			});
+
+			it("does not grab a horizontal bar that cannot be dragged along the x-axis", () => {
+				const onDragStart = vi.fn();
+				const chart = createChart({
+					type: "bar",
+					data: {
+						labels: ["a", "b", "c"],
+						datasets: [
+							{ data: [10, 20, 30], dragData: { dragX: false } },
+							{ data: [10, 20, 30] },
+						],
+					},
+					options: {
+						indexAxis: "y",
+						scales: { x: { min: 0, max: 50 } },
+						plugins: { dragData: { dragX: true, onDragStart } },
+					},
+				});
+
+				for (const datasetIndex of [0, 1]) {
+					const barEnd = getDataPointPixelPosition(chart, {
+						datasetIndex,
+						index: 1,
+					});
+
+					dragBetweenPixels(
+						chart,
+						{ x: barEnd.x - BAR_GRAB_INSET_PX, y: barEnd.y },
+						{ x: chart.scales.x.getPixelForValue(35), y: barEnd.y },
+					);
+				}
+
+				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
+				// only the bar of the second dataset, which follows the dragX of the chart, was grabbed
+				expect(onDragStart).toHaveBeenCalledExactlyOnceWith(
+					expect.anything(),
+					1,
+					1,
+					20,
+				);
 			});
 
 			it("drags the edge of a horizontal floating bar along the x-axis", () => {

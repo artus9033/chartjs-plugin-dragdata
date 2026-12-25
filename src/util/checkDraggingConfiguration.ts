@@ -3,7 +3,10 @@ import type { Chart } from "chart.js";
 
 import ChartJSDragDataPlugin from "../plugin";
 import type { DragDataState } from "../types";
-import type { OptionalPluginConfiguration } from "../types/Configuration";
+import type {
+	AxisDraggingOptions,
+	OptionalPluginConfiguration,
+} from "../types/Configuration";
 import type { DraggingConfiguration } from "../types/DraggingConfiguration";
 
 /** @internal */
@@ -25,6 +28,11 @@ export function checkDraggingConfiguration<TType extends ChartType>(
 		};
 
 	const dataset = chartInstance.data.datasets[datasetIndex];
+	const dataPoint = dataset.data[dataPointIndex] as
+		Point | BubbleDataPoint | null | undefined;
+	const pluginOptions = chartInstance.config.options?.plugins
+		?.dragData as OptionalPluginConfiguration<TType>;
+	const scalesOptions = chartInstance.config.options?.scales;
 
 	/** per-chart option */
 	const chartDraggingDisabled =
@@ -34,40 +42,30 @@ export function checkDraggingConfiguration<TType extends ChartType>(
 	const datasetDraggingDisabled =
 		chartDraggingDisabled || dataset.dragData === false;
 
-	/** x-axis option (per-axis); dragging on the x-axis is disabled by default */
-	const _xAxisDraggingPerAxisOptionValue =
-		chartInstance.config.options?.scales?.[state.xAxisID]?.dragData;
-
-	/** x-axis option (per-axis); dragging on the x-axis is disabled by default */
-	let xAxisDraggingDisabled = true;
-
-	if (
-		!datasetDraggingDisabled &&
-		(_xAxisDraggingPerAxisOptionValue === true || // finally, dragging can be enabled on the x-axis by the plugin options,
-			// unless it's explicitly disabled in x-axis options
-			((
-				chartInstance.config.options?.plugins
-					?.dragData as OptionalPluginConfiguration<TType>
-			)?.dragX === true &&
-				_xAxisDraggingPerAxisOptionValue !== false))
-	) {
-		xAxisDraggingDisabled = false;
-	}
-
-	/** y-axis option (per-axis); dragging on the y-axis is enabled by default */
-	const yAxisDraggingDisabled =
-		datasetDraggingDisabled ||
-		(
-			chartInstance.config.options?.plugins
-				?.dragData as OptionalPluginConfiguration<TType>
-		)?.dragY === false ||
-		chartInstance.config.options?.scales?.[state.yAxisID]?.dragData === false;
-
 	/** per-data-point option */
 	const dataPointDraggingDisabled =
+		datasetDraggingDisabled || dataPoint?.dragData === false;
+
+	/** the `dragX` / `dragY` option set in the data point's object, else in the dataset's object */
+	const axisOverride = (axisOption: keyof AxisDraggingOptions) =>
+		(dataPoint?.dragData as AxisDraggingOptions | undefined)?.[axisOption] ??
+		(dataset.dragData as AxisDraggingOptions | undefined)?.[axisOption];
+
+	/** x-axis option; dragging on the x-axis is disabled by default */
+	const xAxisScaleOption = scalesOptions?.[state.xAxisID]?.dragData;
+	const xAxisDraggingDisabled =
 		datasetDraggingDisabled ||
-		(dataset.data[dataPointIndex] as Point | BubbleDataPoint)?.dragData ===
-			false;
+		xAxisScaleOption === false ||
+		!(
+			axisOverride("dragX") ??
+			(xAxisScaleOption === true || pluginOptions?.dragX === true)
+		);
+
+	/** y-axis option; dragging on the y-axis is enabled by default */
+	const yAxisDraggingDisabled =
+		datasetDraggingDisabled ||
+		scalesOptions?.[state.yAxisID]?.dragData === false ||
+		!(axisOverride("dragY") ?? pluginOptions?.dragY !== false);
 
 	return {
 		chartDraggingDisabled,
