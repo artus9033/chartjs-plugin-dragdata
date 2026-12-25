@@ -50,7 +50,8 @@ const HIT_ITEM: InteractionItem = {
 			expect(hitTest).toHaveBeenCalledExactlyOnceWith(
 				DUMMY_EVENT,
 				"maxValueCustomMode",
-				chart.config.options!.interaction,
+				// as in Chart.js, `intersect` is `true` unless the chart's `interaction` sets it
+				{ mode: "maxValueCustomMode", intersect: true },
 				false,
 			);
 		});

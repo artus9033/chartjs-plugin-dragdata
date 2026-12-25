@@ -31,7 +31,7 @@ Or load it from a CDN, after Chart.js:
 
 ## Quick start
 
-Register the plugin once. The points of every chart can then be dragged along the y-axis.
+Register the plugin once and set `options.plugins.dragData` in a chart, to `true` or to an options object. The points of that chart can then be dragged along the y-axis.
 
 ```js
 import Chart from "chart.js/auto";

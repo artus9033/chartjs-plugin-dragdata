@@ -21,6 +21,8 @@ export function dragStartCallback<TType extends ChartType>(
 	state: DragDataState | undefined = ChartJSDragDataPlugin.statesStore.get(
 		chartInstance.id,
 	),
+	/** only find out whether the press grabs a data point (`state.element`), without starting a drag */
+	probe = false,
 ) {
 	const callback = (
 		chartInstance.options?.plugins
@@ -34,11 +36,10 @@ export function dragStartCallback<TType extends ChartType>(
 	state.eventSettings = chartInstance.config.options?.plugins?.tooltip
 		?.animation as DragDataState["eventSettings"];
 
-	const searchMode =
-			chartInstance.config.options?.interaction?.mode ?? "nearest",
-		searchOptions = chartInstance.config.options?.interaction ?? {
-			intersect: true,
-		};
+	const interaction = chartInstance.config.options?.interaction,
+		searchMode = interaction?.mode ?? "nearest",
+		// as in Chart.js, `intersect` is `true` unless it is set
+		searchOptions = { intersect: true, ...interaction };
 
 	state.element = chartInstance.getElementsAtEventForMode(
 		// the finger that drags, which need not be the first one of a touch event, the one that Chart.js would read
@@ -116,7 +117,21 @@ export function dragStartCallback<TType extends ChartType>(
 			state.initValue = (newPos as number) - (curValue as number);
 		}
 
-		// disable the tooltip animation
+		if (probe) return;
+
+		// a drag vetoed by onDragStart is not tracked any further (dragEndCallback is not called for it), so this has
+		// to happen before any side effect that dragEndCallback would otherwise have to revert; the same goes for
+		// a drag that onDragStart ended by disabling dragging or destroying the chart
+		if (
+			(typeof callback === "function" &&
+				callback(event, datasetIndex, index, curValue) === false) ||
+			!state.element
+		) {
+			state.element = null;
+			return;
+		}
+
+		// disable the animation of the tooltip, unless it is hidden during the drag (see beforeEvent in plugin.ts)
 		const showTooltipOptionValue = (
 			chartInstance.config.options?.plugins
 				?.dragData as OptionalPluginConfiguration<TType>
@@ -130,12 +145,6 @@ export function dragStartCallback<TType extends ChartType>(
 			chartInstance.config.options!.plugins!.tooltip ??= {} as any;
 
 			chartInstance.config.options!.plugins!.tooltip!.animation = false;
-		}
-
-		if (typeof callback === "function" && state.element) {
-			if (callback(event, datasetIndex, index, curValue) === false) {
-				state.element = null;
-			}
 		}
 	}
 }

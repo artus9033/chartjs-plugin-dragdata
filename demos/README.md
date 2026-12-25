@@ -15,6 +15,10 @@ Each demo is defined once here and used twice: the [documentation site](https://
    export default function (canvas: HTMLCanvasElement) {
    	return new Chart(canvas, {
    		// ...
+   		options: {
+   			// dragging is enabled per chart
+   			plugins: { dragData: true },
+   		},
    	});
    }
    ```
