@@ -10,6 +10,7 @@ import type {
 import type { AxisDraggingConfiguration } from "../../types/DraggingConfiguration";
 import { cloneDataPoint } from "../cloneDataPoint";
 import { getCursorPosition } from "../getCursorPosition";
+import { resolveRound } from "../resolveRound";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
 
@@ -41,8 +42,8 @@ export function calcCartesian<TType extends ChartType>(
 			?.dragData as OptionalPluginConfiguration<TType>
 	)?.round;
 
-	x = roundValue(x!, rounding);
-	y = roundValue(y!, rounding);
+	x = roundValue(x!, resolveRound(rounding, "x"));
+	y = roundValue(y!, resolveRound(rounding, "y"));
 
 	x = clipValue(
 		x,

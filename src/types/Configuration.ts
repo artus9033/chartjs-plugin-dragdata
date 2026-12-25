@@ -34,9 +34,11 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	/**
 	 * Number of decimal places the dragged value is rounded to, e.g. `1` turns `0.1234` into `0.1`.
 	 *
+	 * A number applies to every axis. An object sets it for each axis, e.g. `{ x: 0, y: 1 }`.
+	 *
 	 * @defaultValue `undefined` (no rounding)
 	 */
-	round?: number;
+	round?: number | PerAxisRoundConfiguration;
 
 	/**
 	 * Whether to show the tooltip of the dragged point during a drag. Its animation is turned off meanwhile,
@@ -86,6 +88,24 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 		/** Receives the dragged data point and returns the one to store instead. */
 		to: (value: ChartDataItemType<TType>) => ChartDataItemType<TType>;
 	};
+};
+
+/**
+ * Decimal places for each axis, as the `round` option. An axis that is left out is not rounded.
+ *
+ * `x` and `y` are the horizontal and the vertical direction, not scale ids: every y-axis of a chart uses `y`.
+ *
+ * @group Configuration
+ */
+export type PerAxisRoundConfiguration = {
+	/** Decimal places of values along the x-axis. */
+	x?: number;
+
+	/** Decimal places of values along the y-axis. */
+	y?: number;
+
+	/** Decimal places of the values of radar and polar area charts. */
+	r?: number;
 };
 
 /**
