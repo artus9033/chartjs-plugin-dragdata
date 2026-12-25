@@ -1,16 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-	project: [
-		"src/**/*.ts",
-		"src/**/*.js",
-		"src/**/*.tsx",
-		"src/**/*.jsx",
-		"scripts/*.ts",
-		"scripts/*.js",
-		"scripts/**/*.ts",
-		"scripts/**/*.js",
-	],
+	project: ["src/**/*.ts", "scripts/**/*.ts"],
 	ignoreDependencies: [
 		"jest-mock", // false positive
 		"@commitlint/config-conventional", // false positive
@@ -23,7 +14,6 @@ const config: KnipConfig = {
 		"ts-node", // false positive
 		"yaml", // false positive
 	],
-	ignore: ["src/util/typings.d.ts"],
 };
 
 export default config;
