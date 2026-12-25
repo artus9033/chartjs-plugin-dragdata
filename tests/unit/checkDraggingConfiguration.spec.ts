@@ -5,7 +5,7 @@ import {
 	type DraggingConfiguration,
 	type PluginConfiguration,
 	checkDraggingConfiguration,
-	getElement,
+	dragStartCallback,
 } from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { setupChartInstance } from "./__utils__/utils";
@@ -114,7 +114,7 @@ const xAxisID = "x",
 		];
 
 		// final preparation: initializes all proper variables in the dragdata plugin
-		getElement(
+		dragStartCallback(
 			{
 				clientX: 50,
 				clientY: 200,

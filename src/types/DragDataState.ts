@@ -19,4 +19,6 @@ export type DragDataState = {
 	curIndex: number | undefined;
 	eventSettings: AnimationSpec<ChartType> | false | undefined;
 	isDragging: boolean;
+	/** The finger that drags, while a touch gesture is tracked */
+	touch?: Touch;
 };

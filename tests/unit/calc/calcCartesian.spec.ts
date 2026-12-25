@@ -6,7 +6,7 @@ import {
 	type AxisDraggingConfiguration,
 	type DragDataEvent,
 	calcCartesian,
-	getElement,
+	dragStartCallback,
 } from "../../../src";
 import { genericChartData } from "../../__data__/chart";
 import type { Point2DObject } from "../../__utils__/testTypes";
@@ -197,7 +197,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					}
 
 					// final preparation: initializes all proper variables in the dragdata plugin
-					getElement(event, chartInstance);
+					dragStartCallback(event, chartInstance);
 				});
 
 				// test to prevent regression of https://github.com/artus9033/chartjs-plugin-dragdata/issues/96

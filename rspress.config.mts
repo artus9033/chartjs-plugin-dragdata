@@ -89,7 +89,7 @@ function pluginLicenses(): RspressPlugin {
 
 							const names = new Set<string>();
 							for (const module of stats.compilation.modules) {
-								// e.g. "d3-drag" of ".../node_modules/d3-drag/src/index.js"; not the ".rspress" temporary directory
+								// e.g. "chart.js" of ".../node_modules/chart.js/dist/chart.js"; not the ".rspress" temporary directory
 								const name = module
 									.nameForCondition()
 									?.match(/.*\/node_modules\/((?:@[^/]+\/)?[^./][^/]*)/)?.[1];

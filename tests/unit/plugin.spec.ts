@@ -1,29 +1,20 @@
 /* eslint-disable vitest/no-standalone-expect */
 // above: mitigate ESLint false-positive due to wrapping inside conditional test / it.skip
-import type { InteractionItem, Plugin } from "chart.js";
+import type { Plugin } from "chart.js";
 import { Chart } from "chart.js";
-import type { D3DragEvent } from "d3-drag";
-import * as d3Drag from "d3-drag";
-import * as d3Selection from "d3-selection";
-import {
-	type Mock,
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	test,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import ChartJSDragDataPlugin from "../../src";
+import * as util from "../../src/util";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { UNIT_TEST_CHART_TYPES } from "./__utils__/constants";
 import { setupChartInstance, unitTestCategoryAllowed } from "./__utils__/utils";
 
-const xAxisID = "x",
-	yAxisID = "y",
-	rAxisID = "r";
+vi.mock("../../src/util", () => ({
+	dragStartCallback: vi.fn(),
+	dragEndCallback: vi.fn(),
+	updateData: vi.fn(),
+}));
 
 (isTestsConfigWhitelistItemAllowed(
 	"unit",
@@ -59,19 +50,6 @@ const xAxisID = "x",
 					expect(
 						Chart.registry.getPlugin(ChartJSDragDataPlugin.id),
 					).toStrictEqual(ChartJSDragDataPlugin);
-				},
-			);
-
-			(unitTestCategoryAllowed("pluginRegistration") ? test : it.skip)(
-				"should register canvas via d3's select & pass in drag() handler instance",
-				() => {
-					expect(d3Selection.select).toHaveBeenCalledExactlyOnceWith(
-						chartInstance.canvas,
-					);
-
-					expect((d3Selection as any).call).toHaveBeenCalledExactlyOnceWith(
-						(d3Drag.drag as Mock).mock.results[0].value,
-					);
 				},
 			);
 
@@ -134,154 +112,443 @@ const xAxisID = "x",
 				},
 			);
 
+			const mouseEventInit = (
+				clientX: number,
+				clientY: number,
+				extra: MouseEventInit = {},
+			): MouseEventInit => ({
+				bubbles: true,
+				cancelable: true,
+				button: 0,
+				clientX,
+				clientY,
+				...extra,
+			});
+
+			/** jsdom does not implement the Touch constructor, thus touch events are built manually */
+			const createTouchEvent = (
+				type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+				touches: { identifier: number; clientX: number; clientY: number }[],
+			) => {
+				const event = new Event(type, { bubbles: true, cancelable: true });
+				// array-like, as Chart.js reads touches[0]
+				const touchList = Object.assign([...touches], {
+					item: (i: number) => touches[i] ?? null,
+				});
+
+				Object.defineProperty(event, "changedTouches", { value: touchList });
+				Object.defineProperty(event, "touches", {
+					value:
+						type === "touchend" || type === "touchcancel"
+							? { length: 0, item: () => null }
+							: touchList,
+				});
+
+				return event;
+			};
+
 			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
-				"should register a drag listener bound to the canvas",
+				"should handle a mouse drag gesture",
 				() => {
-					expect(d3Drag.drag).toHaveBeenCalledTimes(1);
+					const state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id);
 
-					const d3DragContainerFun = (d3Drag.drag as any as Mock).mock
-						.results[0].value.container;
-
-					// test if drag()'s return instance's container() method had been called with the canvas instance
-					expect(d3DragContainerFun).toHaveBeenCalledExactlyOnceWith(
-						chartInstance.canvas,
+					const mouseDownEvent = new MouseEvent(
+						"mousedown",
+						mouseEventInit(10, 15),
 					);
+					chartInstance.canvas.dispatchEvent(mouseDownEvent);
+
+					expect(util.dragStartCallback).toHaveBeenCalledExactlyOnceWith(
+						mouseDownEvent,
+						chartInstance,
+						state,
+					);
+					expect(document.documentElement.style.userSelect).toBe("none");
+
+					// mouse moves are tracked on the window, so that dragging continues outside of the canvas
+					const mouseMoveEvent = new MouseEvent(
+						"mousemove",
+						mouseEventInit(20, 15),
+					);
+					window.dispatchEvent(mouseMoveEvent);
+
+					expect(util.updateData).toHaveBeenCalledExactlyOnceWith(
+						mouseMoveEvent,
+						chartInstance,
+						state,
+					);
+					expect(mouseMoveEvent.defaultPrevented).toBe(true);
+
+					const mouseUpEvent = new MouseEvent(
+						"mouseup",
+						mouseEventInit(20, 15),
+					);
+					window.dispatchEvent(mouseUpEvent);
+
+					expect(util.dragEndCallback).toHaveBeenCalledExactlyOnceWith(
+						mouseUpEvent,
+						chartInstance,
+						state,
+					);
+					expect(document.documentElement.style.userSelect).not.toBe("none");
+
+					// the click following a drag that moved the cursor should be suppressed;
+					// note: the canvas must be attached to the document for the event to propagate to the window
+					document.body.appendChild(chartInstance.canvas);
+					const clickEvent = new MouseEvent("click", mouseEventInit(20, 15));
+					chartInstance.canvas.dispatchEvent(clickEvent);
+					expect(clickEvent.defaultPrevented).toBe(true);
+					chartInstance.canvas.remove();
+
+					// after the gesture has ended, window mouse events should not be handled any more
+					window.dispatchEvent(
+						new MouseEvent("mousemove", mouseEventInit(30, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(30, 15)),
+					);
+
+					expect(util.updateData).toHaveBeenCalledTimes(1);
+					expect(util.dragEndCallback).toHaveBeenCalledTimes(1);
 				},
 			);
 
 			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
-				"should register drag event listeners",
+				"should not start a mouse drag gesture for non-primary buttons or ctrl-clicks",
 				() => {
-					expect(d3Drag.drag).toHaveBeenCalledTimes(1);
-
-					const d3DragOnFun = (d3Drag.drag as any as Mock).mock.results[0].value
-						.on;
-
-					const onDragStartCbMock = vi.fn(),
-						onDragCbMock = vi.fn(),
-						onDragEndCbMock = vi.fn();
-
-					chartInstance.options.plugins!.dragData = {
-						onDragStart: onDragStartCbMock,
-						onDrag: onDragCbMock,
-						onDragEnd: onDragEndCbMock,
-					};
-
-					// test if drag()'s return instance's on() method had been called with the correct event types & handlers
-					expect(d3DragOnFun).toHaveBeenCalledTimes(3);
-					expect(d3DragOnFun).toHaveBeenCalledWith(
-						"start",
-						expect.any(Function),
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15, { button: 2 })),
 					);
-					expect(d3DragOnFun).toHaveBeenCalledWith(
-						"drag",
-						expect.any(Function),
-					);
-					expect(d3DragOnFun).toHaveBeenCalledWith("end", expect.any(Function));
-
-					const calls = (d3DragOnFun as Mock).mock.calls as [
-						"start" | "drag" | "end",
-						Function,
-					][];
-
-					const startCallCallbackArg = calls.find(
-							([eventType]) => eventType === "start",
-						)![1],
-						dragCallCallbackArg = calls.find(
-							([eventType]) => eventType === "drag",
-						)![1],
-						endCallCallbackArg = calls.find(
-							([eventType]) => eventType === "end",
-						)![1];
-
-					const eventMock = {
-						target: {} as any,
-						active: 0,
-						dx: 0,
-						dy: 0,
-						x: 10,
-						y: 15,
-						subject: {},
-						type: "mousedown",
-						identifier: "mouse",
-						sourceEvent: {
-							test: 2,
-						},
-						on() {
-							return {} as any;
-						},
-					} as D3DragEvent<HTMLCanvasElement, unknown, unknown>;
-
-					const element: InteractionItem = {
-						datasetIndex: 0,
-						index: 1,
-						element: {} as any,
-					};
-
-					chartInstance.getElementsAtEventForMode = vi.fn(
-						(_e, _mode, _options) => [element],
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent(
+							"mousedown",
+							mouseEventInit(10, 15, { ctrlKey: true }),
+						),
 					);
 
-					const origGetDatasetMeta =
-						chartInstance.getDatasetMeta.bind(chartInstance);
-					chartInstance.getDatasetMeta = (datasetIndex) => ({
-						...origGetDatasetMeta(datasetIndex),
-						// mock the IDs for axes
-						xAxisID,
-						yAxisID,
-						rAxisID,
+					window.dispatchEvent(
+						new MouseEvent("mousemove", mouseEventInit(20, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(20, 15)),
+					);
+
+					expect(util.dragStartCallback).not.toHaveBeenCalled();
+					expect(util.updateData).not.toHaveBeenCalled();
+					expect(util.dragEndCallback).not.toHaveBeenCalled();
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should end a mouse drag gesture whose mouseup was lost when the button is pressed again",
+				() => {
+					const state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id);
+
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+
+					const mouseDownEvent = new MouseEvent(
+						"mousedown",
+						mouseEventInit(30, 15),
+					);
+					chartInstance.canvas.dispatchEvent(mouseDownEvent);
+
+					expect(util.dragEndCallback).toHaveBeenCalledExactlyOnceWith(
+						mouseDownEvent,
+						chartInstance,
+						state,
+					);
+					expect(util.dragStartCallback).toHaveBeenCalledTimes(2);
+					expect(util.dragStartCallback).toHaveBeenLastCalledWith(
+						mouseDownEvent,
+						chartInstance,
+						state,
+					);
+
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(30, 15)),
+					);
+					expect(util.dragEndCallback).toHaveBeenCalledTimes(2);
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should leave a chart on an OffscreenCanvas, which has no style, alone",
+				() => {
+					const canvas = { addEventListener: vi.fn() };
+					const offscreenChart = {
+						id: "offscreen",
+						canvas,
+						options: { plugins: { dragData: true } },
+					} as unknown as Chart;
+
+					expect(() =>
+						ChartJSDragDataPlugin.afterInit(offscreenChart),
+					).not.toThrow();
+					expect(canvas.addEventListener).not.toHaveBeenCalled();
+
+					ChartJSDragDataPlugin.beforeDestroy(offscreenChart);
+					ChartJSDragDataPlugin.afterDestroy(offscreenChart);
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should handle a touch drag gesture",
+				() => {
+					vi.useFakeTimers();
+
+					try {
+						const state = ChartJSDragDataPlugin.statesStore.get(
+							chartInstance.id,
+						);
+
+						const touchStartEvent = createTouchEvent("touchstart", [
+							{ identifier: 1, clientX: 10, clientY: 15 },
+						]);
+						chartInstance.canvas.dispatchEvent(touchStartEvent);
+
+						expect(util.dragStartCallback).toHaveBeenCalledExactlyOnceWith(
+							touchStartEvent,
+							chartInstance,
+							state,
+						);
+
+						// a second touch should not start another gesture
+						chartInstance.canvas.dispatchEvent(
+							createTouchEvent("touchstart", [
+								{ identifier: 2, clientX: 50, clientY: 50 },
+							]),
+						);
+						expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
+
+						// moves of other touches should be ignored
+						chartInstance.canvas.dispatchEvent(
+							createTouchEvent("touchmove", [
+								{ identifier: 2, clientX: 60, clientY: 50 },
+							]),
+						);
+						expect(util.updateData).not.toHaveBeenCalled();
+
+						const touchMoveEvent = createTouchEvent("touchmove", [
+							{ identifier: 1, clientX: 20, clientY: 15 },
+						]);
+						chartInstance.canvas.dispatchEvent(touchMoveEvent);
+
+						expect(util.updateData).toHaveBeenCalledExactlyOnceWith(
+							touchMoveEvent,
+							chartInstance,
+							state,
+						);
+						// scrolling should be prevented while dragging
+						expect(touchMoveEvent.defaultPrevented).toBe(true);
+
+						const touchEndEvent = createTouchEvent("touchend", [
+							{ identifier: 1, clientX: 20, clientY: 15 },
+						]);
+						chartInstance.canvas.dispatchEvent(touchEndEvent);
+
+						expect(util.dragEndCallback).toHaveBeenCalledExactlyOnceWith(
+							touchEndEvent,
+							chartInstance,
+							state,
+						);
+
+						// emulated mouse events right after the touch gesture should be ignored
+						chartInstance.canvas.dispatchEvent(
+							new MouseEvent("mousedown", mouseEventInit(20, 15)),
+						);
+						expect(util.dragStartCallback).toHaveBeenCalledTimes(1);
+
+						// ...but a mouse gesture should work again after the suppression period
+						vi.advanceTimersByTime(1000);
+						chartInstance.canvas.dispatchEvent(
+							new MouseEvent("mousedown", mouseEventInit(20, 15)),
+						);
+						expect(util.dragStartCallback).toHaveBeenCalledTimes(2);
+						window.dispatchEvent(
+							new MouseEvent("mouseup", mouseEventInit(20, 15)),
+						);
+					} finally {
+						vi.useRealTimers();
+					}
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should not suppress the click following a mouse gesture that did not move the cursor",
+				async () => {
+					// let the click suppression after the drags of previous tests expire
+					await new Promise((resolve) => setTimeout(resolve, 0));
+
+					document.body.appendChild(chartInstance.canvas);
+
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(10, 15)),
+					);
+
+					const clickEvent = new MouseEvent("click", mouseEventInit(10, 15));
+					chartInstance.canvas.dispatchEvent(clickEvent);
+					expect(clickEvent.defaultPrevented).toBe(false);
+
+					chartInstance.canvas.remove();
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should end a touch drag gesture on touchcancel",
+				() => {
+					const state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id);
+					const touch = { identifier: 1, clientX: 10, clientY: 15 };
+
+					chartInstance.canvas.dispatchEvent(
+						createTouchEvent("touchstart", [touch]),
+					);
+
+					const touchCancelEvent = createTouchEvent("touchcancel", [touch]);
+					chartInstance.canvas.dispatchEvent(touchCancelEvent);
+
+					expect(util.dragEndCallback).toHaveBeenCalledExactlyOnceWith(
+						touchCancelEvent,
+						chartInstance,
+						state,
+					);
+
+					// moves of the cancelled touch should be ignored
+					chartInstance.canvas.dispatchEvent(
+						createTouchEvent("touchmove", [touch]),
+					);
+					expect(util.updateData).not.toHaveBeenCalled();
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should stop the propagation of handled events, like d3-drag",
+				() => {
+					const canvas = chartInstance.canvas;
+					const touch = { identifier: 1, clientX: 10, clientY: 15 };
+					const containerListener = vi.fn();
+					const eventTypes = [
+						"mousedown",
+						"mousemove",
+						"mouseup",
+						"touchstart",
+						"touchmove",
+						"touchend",
+						"touchcancel",
+					];
+
+					document.body.appendChild(canvas);
+					for (const type of eventTypes) {
+						document.body.addEventListener(type, containerListener);
+					}
+
+					try {
+						// a mousedown that does not start a gesture should propagate
+						canvas.dispatchEvent(
+							new MouseEvent(
+								"mousedown",
+								mouseEventInit(10, 15, { button: 2 }),
+							),
+						);
+						expect(containerListener).toHaveBeenCalledOnce();
+						containerListener.mockClear();
+
+						canvas.dispatchEvent(
+							new MouseEvent("mousedown", mouseEventInit(10, 15)),
+						);
+						canvas.dispatchEvent(
+							new MouseEvent("mousemove", mouseEventInit(20, 15)),
+						);
+						canvas.dispatchEvent(
+							new MouseEvent("mouseup", mouseEventInit(20, 15)),
+						);
+						canvas.dispatchEvent(createTouchEvent("touchstart", [touch]));
+						canvas.dispatchEvent(createTouchEvent("touchmove", [touch]));
+						canvas.dispatchEvent(createTouchEvent("touchend", [touch]));
+						canvas.dispatchEvent(createTouchEvent("touchstart", [touch]));
+						canvas.dispatchEvent(createTouchEvent("touchcancel", [touch]));
+
+						expect(util.dragEndCallback).toHaveBeenCalledTimes(3);
+						expect(containerListener).not.toHaveBeenCalled();
+					} finally {
+						for (const type of eventTypes) {
+							document.body.removeEventListener(type, containerListener);
+						}
+						canvas.remove();
+					}
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should end an active mouse drag gesture when the chart is destroy()-ed",
+				() => {
+					const prevUserSelect = document.documentElement.style.userSelect;
+
+					chartInstance.canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					expect(document.documentElement.style.userSelect).toBe("none");
+
+					chartInstance.destroy();
+
+					expect(document.documentElement.style.userSelect).toBe(
+						prevUserSelect,
+					);
+
+					const selectStartEvent = new Event("selectstart", {
+						cancelable: true,
 					});
+					window.dispatchEvent(selectStartEvent);
+					expect(selectStartEvent.defaultPrevented).toBe(false);
 
-					// make update() work without errors
-					chartInstance.update = vi.fn();
+					window.dispatchEvent(
+						new MouseEvent("mousemove", mouseEventInit(20, 15)),
+					);
+					window.dispatchEvent(
+						new MouseEvent("mouseup", mouseEventInit(20, 15)),
+					);
+					expect(util.updateData).not.toHaveBeenCalled();
+					expect(util.dragEndCallback).not.toHaveBeenCalled();
+				},
+			);
 
-					// virtual pixel-to-value calculations
-					chartInstance.scales[xAxisID] = {
-						getValueForPixel: vi.fn((pixel) => pixel),
-					} as any;
-					chartInstance.scales[yAxisID] = {
-						getValueForPixel: vi.fn((pixel) => pixel),
-					} as any;
-					chartInstance.scales[rAxisID] = {
-						getPointPositionForValue: vi.fn((value) => value),
-						getValueForDistanceFromCenter: vi.fn((value) => value),
-					} as any;
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should disable touch scrolling on the canvas until the chart is destroy()-ed",
+				() => {
+					const canvas = chartInstance.canvas;
+					chartInstance.destroy();
 
-					// TODO: since it is hard to spy on getElement, for now only toString() is checked; this should be reorganized in the future but probably requires more effort
-					expect(startCallCallbackArg.toString()).toContain("getElement");
-					expect(dragCallCallbackArg.toString()).toContain("updateData");
-					expect(endCallCallbackArg.toString()).toContain("dragEndCallback");
+					// set a touch-action that the plugin should restore
+					canvas.style.touchAction = "pan-y";
+					const chart = new Chart(canvas, chartInstance.config as any);
+					expect(canvas.style.touchAction).toBe("none");
 
-					// verify if callbacks were successfully fired instead; TODO: make this use spies instead
-					startCallCallbackArg(eventMock);
-					expect(onDragStartCbMock).toHaveBeenCalledExactlyOnceWith(
-						eventMock.sourceEvent,
-						element.datasetIndex,
-						element.index,
-						chartInstance.data.datasets[element.datasetIndex].data[
-							element.index
-						],
+					chart.destroy();
+					expect(canvas.style.touchAction).toBe("pan-y");
+				},
+			);
+
+			(unitTestCategoryAllowed("dragListenersRegistration") ? test : it.skip)(
+				"should unbind drag listeners when the chart is destroy()-ed",
+				() => {
+					const canvas = chartInstance.canvas;
+
+					chartInstance.destroy();
+
+					canvas.dispatchEvent(
+						new MouseEvent("mousedown", mouseEventInit(10, 15)),
+					);
+					canvas.dispatchEvent(
+						createTouchEvent("touchstart", [
+							{ identifier: 1, clientX: 10, clientY: 15 },
+						]),
 					);
 
-					dragCallCallbackArg(eventMock);
-					expect(onDragCbMock).toHaveBeenCalledExactlyOnceWith(
-						eventMock.sourceEvent,
-						element.datasetIndex,
-						element.index,
-						chartInstance.data.datasets[element.datasetIndex].data[
-							element.index
-						],
-					);
-
-					endCallCallbackArg(eventMock);
-					expect(onDragEndCbMock).toHaveBeenCalledExactlyOnceWith(
-						eventMock.sourceEvent,
-						element.datasetIndex,
-						element.index,
-						chartInstance.data.datasets[element.datasetIndex].data[
-							element.index
-						],
-					);
+					expect(util.dragStartCallback).not.toHaveBeenCalled();
 				},
 			);
 		});

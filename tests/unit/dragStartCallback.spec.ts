@@ -7,7 +7,7 @@ import {
 } from "chart.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getElement } from "../../src";
+import { dragStartCallback } from "../../src";
 import { maxValueCustomMode } from "../__utils__/chartUtils";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import {
@@ -29,10 +29,10 @@ const HIT_ITEM: InteractionItem = {
 (isTestsConfigWhitelistItemAllowed(
 	"unit",
 	"whitelistedTestCategories",
-	"getElement",
+	"dragStartCallback",
 )
 	? describe
-	: describe.skip)("getElement (drag start handler)", () => {
+	: describe.skip)("dragStartCallback (drag start handler)", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 	});
@@ -45,7 +45,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			const hitTest = mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(hitTest).toHaveBeenCalledExactlyOnceWith(
 				DUMMY_EVENT,
@@ -60,7 +60,7 @@ const HIT_ITEM: InteractionItem = {
 			const secondItem = { ...HIT_ITEM, datasetIndex: 0 };
 			mockHitTest(chart, [HIT_ITEM, secondItem]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).element).toBe(HIT_ITEM);
 		});
@@ -72,7 +72,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, []);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).element).toBeFalsy();
 			expect(onDragStart).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ const HIT_ITEM: InteractionItem = {
 				getElementsAtEventForMode: vi.fn(),
 			} as any;
 
-			expect(() => getElement(DUMMY_EVENT, unknownChart)).not.toThrow();
+			expect(() => dragStartCallback(DUMMY_EVENT, unknownChart)).not.toThrow();
 			expect(unknownChart.getElementsAtEventForMode).not.toHaveBeenCalled();
 		});
 	});
@@ -95,7 +95,7 @@ const HIT_ITEM: InteractionItem = {
 			const chart = setupChartWithScales("line");
 			mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart)).toMatchObject({
 				element: HIT_ITEM,
@@ -119,7 +119,7 @@ const HIT_ITEM: InteractionItem = {
 			(chart.config as any)._config.type = undefined;
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 1, index: 0 }]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).type).toBe("bar");
 		});
@@ -133,7 +133,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(
 				DUMMY_EVENT,
@@ -149,7 +149,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).element).toBeNull();
 		});
@@ -162,7 +162,7 @@ const HIT_ITEM: InteractionItem = {
 				});
 				mockHitTest(chart, [HIT_ITEM]);
 
-				getElement(DUMMY_EVENT, chart);
+				dragStartCallback(DUMMY_EVENT, chart);
 
 				expect(getDragState(chart).element).toBe(HIT_ITEM);
 			},
@@ -194,7 +194,7 @@ const HIT_ITEM: InteractionItem = {
 			transformData?.(chart);
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 1 }]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			return { chart, onDragStart };
 		}
@@ -235,7 +235,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).eventSettings).toEqual(tooltipAnimation);
 			expect(chart.config.options!.plugins!.tooltip!.animation).toBe(false);
@@ -251,7 +251,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, [HIT_ITEM]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(chart.config.options!.plugins!.tooltip!.animation).toEqual(
 				tooltipAnimation,
@@ -286,7 +286,7 @@ const HIT_ITEM: InteractionItem = {
 			});
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 0 }]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart)).toMatchObject({
 				stacked: true,
@@ -306,7 +306,7 @@ const HIT_ITEM: InteractionItem = {
 			]);
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 1 }]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).floatingBar).toBe(true);
 		});
@@ -315,7 +315,7 @@ const HIT_ITEM: InteractionItem = {
 			const chart = setupBarChart([{ data: [1, 2, 3] }]);
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 1 }]);
 
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
 			expect(getDragState(chart).floatingBar).toBe(false);
 		});
@@ -337,7 +337,7 @@ const HIT_ITEM: InteractionItem = {
 				]);
 				mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 1, index: 1 }]);
 
-				getElement(DUMMY_EVENT, chart);
+				dragStartCallback(DUMMY_EVENT, chart);
 
 				expect(getDragState(chart).floatingBar).toBe(true);
 			},
