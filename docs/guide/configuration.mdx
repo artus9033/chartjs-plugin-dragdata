@@ -10,12 +10,12 @@ Every option is listed in the [API reference](/api/#pluginconfiguration).
 
 `dragData` can be set at four levels:
 
-| Level      | Where                                                               | Value                                                                                                        |
-| ---------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Chart      | `options.plugins.dragData`                                          | `true` or an [options object](/api/#pluginconfiguration) enables dragging; `false`, or no value, disables it |
-| Dataset    | `data.datasets[i].dragData`                                         | `false` fixes the points of the dataset                                                                      |
-| Scale      | `options.scales[id].dragData`                                       | `false` disables dragging along the scale, `true` enables it for an x-axis                                   |
-| Data point | `data.datasets[i].data[j].dragData`, if the data point is an object | `false` fixes the point                                                                                      |
+| Level      | Where                                                               | Value                                                                                                             |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Chart      | `options.plugins.dragData`                                          | `true` or an [options object](/api/#pluginconfiguration) enables dragging; `false`, or no value, disables it      |
+| Dataset    | `data.datasets[i].dragData`                                         | `false` fixes the points of the dataset; `{ dragX, dragY }` sets [their axes](#axes-of-a-dataset-or-a-data-point) |
+| Scale      | `options.scales[id].dragData`                                       | `false` disables dragging along the scale, `true` enables it for an x-axis                                        |
+| Data point | `data.datasets[i].data[j].dragData`, if the data point is an object | `false` fixes the point; `{ dragX, dragY }` sets [its axes](#axes-of-a-dataset-or-a-data-point)                   |
 
 ```ts
 new Chart(canvas, {
@@ -47,7 +47,15 @@ new Chart(canvas, {
 });
 ```
 
-Dragging is enabled at the chart level only. A `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says.
+Dragging is enabled at the chart level only: in a chart without it, `dragData` on a dataset, a scale or a data point does nothing. In a chart with it, whether a point can be dragged along an axis is decided by the first of these that applies:
+
+1. `dragData: false` on the chart, the dataset or the data point: the point is fixed.
+2. `dragData: false` on the scale: the point is not dragged along that axis.
+3. `dragX` or `dragY` of the data point.
+4. `dragX` or `dragY` of the dataset.
+5. `dragX` or `dragY` of the chart. `dragData: true` on a scale also enables an x-axis.
+
+So a `false` cannot be undone further down: a point of a fixed dataset stays fixed whatever its own `dragData` says. A point that can be dragged along no axis cannot be grabbed, and `onDragStart` is not called for it. Neither can a bar that cannot be dragged along the axis of its values: the x-axis for horizontal bars, the y-axis for the others.
 
 With Chart.js 3, TypeScript rejects `dragData` on a data point if the data is annotated with a Chart.js type such as `ChartData<"scatter">`. Data written inside `new Chart()` is not affected.
 
@@ -80,6 +88,35 @@ By default, points move along the y-axis only. `dragX: true` adds the x-axis; `d
 Dragging along the x-axis needs a numeric axis (linear, logarithmic or time), not a category axis.
 
 In a chart with several axes, `dragData` on a scale applies to the datasets that use that scale. `dragData: false` on the right-hand axis of the [two y-axes demo](/demos/#line-dual-y-axis) would fix its second dataset only.
+
+### Axes of a dataset or a data point
+
+`dragX` and `dragY` can also be set for a single dataset or data point, in an object as its `dragData`. An axis left out of the object is decided by the next of the [levels](#levels):
+
+```ts
+new Chart(canvas, {
+	type: "scatter",
+	data: {
+		datasets: [
+			{
+				label: "Along both axes, except for the first point",
+				data: [
+					{ x: 1, y: 4, dragData: { dragX: false } },
+					{ x: 2, y: 8 },
+				],
+				dragData: { dragX: true },
+			},
+			{
+				label: "Along the y-axis only, as in the rest of the chart",
+				data: [{ x: 3, y: 6 }],
+			},
+		],
+	},
+	options: {
+		plugins: { dragData: true },
+	},
+});
+```
 
 ## Range
 

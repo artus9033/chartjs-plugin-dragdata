@@ -13,8 +13,10 @@ declare module "chart.js" {
 	export interface ChartDatasetProperties<TType extends ChartType, TData> {
 		/**
 		 * `false` disables dragging the points of this dataset.
+		 *
+		 * An object with `dragX` or `dragY` sets the axes its points are dragged along, instead of those of the chart.
 		 */
-		dragData?: DatasetDraggingConfiguration | boolean;
+		dragData?: DatasetDraggingConfiguration;
 	}
 
 	export interface PluginOptionsByType<TType extends ChartType> {
@@ -40,7 +42,10 @@ declare module "chart.js" {
 	export interface Point {
 		/**
 		 * `false` disables dragging this data point.
+		 *
+		 * An object with `dragX` or `dragY` sets the axes it is dragged along, instead of those of its dataset
+		 * and of the chart.
 		 */
-		dragData?: DataPointDraggingConfiguration | false;
+		dragData?: DataPointDraggingConfiguration;
 	}
 }
