@@ -19,8 +19,15 @@ pre-commit:
   parallel: true
   commands:
     eslint-staged:
-      glob: "*.{js,ts,jsx,tsx}"
-      run: npx eslint {staged_files}
+      glob: "*.{js,mjs,ts,jsx,tsx}"
+      run: npx eslint --fix {staged_files}
+      stage_fixed: true
+
+    # JS & TS files are formatted by ESLint (eslint-plugin-prettier)
+    prettier-staged:
+      glob: "*.{md,html,css,json,yml}"
+      run: npx prettier --write {staged_files}
+      stage_fixed: true
 
     knip:
       run: npm run knip

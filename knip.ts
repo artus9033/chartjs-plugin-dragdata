@@ -20,7 +20,6 @@ const config: KnipConfig = {
 		"chartjs-plugin-datalabels", // false positive
 		"date-fns", // false positive
 		"ejs", // false positive
-		"lint-staged", // false positive
 		"ts-node", // false positive
 		"yaml", // false positive
 	],
