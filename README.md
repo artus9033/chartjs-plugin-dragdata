@@ -24,16 +24,20 @@ Or load it from a CDN, after Chart.js:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@rc/dist/chartjs-plugin-dragdata.min.js"></script>
+<script>
+	Chart.register(ChartJSDragDataPlugin);
+</script>
 ```
 
 ## Quick start
 
-Import the plugin once. It registers itself, and the points of every chart can then be dragged along the y-axis.
+Register the plugin once. The points of every chart can then be dragged along the y-axis.
 
 ```js
 import Chart from "chart.js/auto";
+import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
 
-import "chartjs-plugin-dragdata";
+Chart.register(ChartJSDragDataPlugin);
 
 new Chart(document.getElementById("chart"), {
 	type: "line",

@@ -14,6 +14,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 
+/** @internal */
 export function dragStartCallback<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,

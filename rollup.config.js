@@ -47,6 +47,39 @@ function istanbul() {
 }
 
 /**
+ * Emits a `.d.mts` twin of every declaration file, for `import`: the `.d.ts` files are CommonJS to TypeScript
+ * (as the package has no `"type": "module"`), and those may not import the ES module typings of Chart.js 4
+ * @returns {import('rollup').Plugin} the rollup plugin
+ */
+function esmTypings() {
+	return {
+		name: "esm-typings",
+		generateBundle(_options, bundle) {
+			for (const [fileName, { source }] of Object.entries(bundle)) {
+				if (!fileName.endsWith(".d.ts")) continue;
+
+				this.emitFile({
+					type: "asset",
+					fileName: fileName.replace(/\.d\.ts$/, ".d.mts"),
+					// ES modules import files, with their extension: "./types" becomes "./types/index.mjs"
+					source: source.replace(
+						/(from "|import\(")(\.[^"]*)"/g,
+						(_match, prefix, specifier) => {
+							const target = path.posix.join(
+								path.posix.dirname(fileName),
+								specifier,
+							);
+
+							return `${prefix}${specifier}${`${target}.d.ts` in bundle ? "" : "/index"}.mjs"`;
+						},
+					),
+				});
+			}
+		},
+	};
+}
+
+/**
  * Create a rollup configuration for a given file
  * @param {string} options.file the input file
  * @param {import("rollup").ModuleFormat} options.format the format of the output module
@@ -54,12 +87,16 @@ function istanbul() {
  * @returns {import('rollup').RollupOptions} the built options
  */
 function bundleDragDataPlugin({ file, format, terse }) {
+	// the global of the script-tag bundle is the plugin itself, to be passed to Chart.register();
+	// the CommonJS and ES module bundles export the plugin and the utilities, as declared by the index typings
+	const isUMD = format === "umd";
+
 	/** @type {import('rollup').RollupOptions} */
 	const customOptions = {
-		input: "src/index.ts",
+		input: isUMD ? "src/plugin.ts" : "src/index.ts",
 		external: ["chart.js", "chart.js/helpers"],
 		output: {
-			exports: "named",
+			exports: isUMD ? "default" : "named",
 			banner,
 			name: "ChartJSDragDataPlugin",
 			file,
@@ -79,6 +116,7 @@ function bundleDragDataPlugin({ file, format, terse }) {
 					rootDir: "src",
 				},
 			}),
+			format === "es" ? esmTypings() : undefined,
 		],
 	};
 
@@ -144,19 +182,19 @@ const e2eHarness = {
 const config = [
 	bundleDragDataPlugin({
 		file: pkg.main,
-		format: "umd",
+		format: "cjs",
 		terse: false,
 	}),
 
 	bundleDragDataPlugin({
-		file: pkg.browser,
+		file: pkg.unpkg,
 		format: "umd",
 		terse: true,
 	}),
 
 	bundleDragDataPlugin({
 		file: pkg.module,
-		format: "esm",
+		format: "es",
 		terse: true,
 	}),
 

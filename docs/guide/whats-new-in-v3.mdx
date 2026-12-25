@@ -6,6 +6,33 @@ description: What version 3 breaks, adds and fixes, and what to do about each br
 
 ## Breaking changes
 
+### The plugin has to be registered
+
+Importing the plugin no longer registers it. Register it yourself, once, as any other Chart.js plugin:
+
+```diff
+- import "chartjs-plugin-dragdata";
++ import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
++
++ Chart.register(ChartJSDragDataPlugin);
+```
+
+The same goes for the script loaded from a CDN: pass its global `ChartJSDragDataPlugin` to `Chart.register()`.
+
+### The bundles are renamed
+
+If you import the package by its name, nothing changes. If you refer to a file in `dist/`:
+
+| File                             | Before        | Now                                      |
+| -------------------------------- | ------------- | ---------------------------------------- |
+| `chartjs-plugin-dragdata.js`     | UMD           | CommonJS, for `require()`                |
+| `chartjs-plugin-dragdata.esm.js` | ES module     | renamed to `chartjs-plugin-dragdata.mjs` |
+| `chartjs-plugin-dragdata.min.js` | UMD, minified | the same, for a `<script>` tag           |
+
+The global `ChartJSDragDataPlugin` of the `<script>` bundle is now the plugin itself. It used to be an object that held the plugin as `default`, next to the exported functions.
+
+`package.json` no longer has a `browser` field: a bundler that reads it but not `exports` now gets the CommonJS bundle instead of the minified one.
+
 ### `getElement` is renamed to `dragStartCallback`
 
 The function the plugin exports for the start of a drag is now named like the one for its end, `dragEndCallback`. If you call it, rename it:
@@ -22,10 +49,14 @@ While a finger is on the chart, further fingers on it are ignored. Before, each 
 ## New
 
 - The plugin no longer contains D3: it handles mouse and touch events itself.
+- The types of the options and callbacks, such as `PluginConfiguration` and `DragEventCallback`, can be imported from the package: see [TypeScript](./getting-started#typescript).
 
 ## Fixed
 
 - The properties of the `PluginConfiguration` type are optional, so that it can type an options object: `const options: PluginConfiguration<"line"> = { round: 1 }` compiles.
+- In Node.js, `import` loads the package as an ES module (with Chart.js 4, as Chart.js 3 cannot be imported there) and `require()` gets the same exports. Its typings resolve with the `node16` module resolution of TypeScript.
+- TypeScript accepts the plugin in the `plugins` of a chart of a single type, such as `type: "line"`.
+- The package declares that importing it has no side effects, so bundlers leave it out where it is not used.
 - When a chart is destroyed, the plugin removes its listeners from the canvas and restores the `touch-action` style of the canvas.
 - A touch drags the point under the finger that started it, also while another finger rests on the screen. The position of the first finger on the screen used to be taken.
 - A click next to the data points no longer switches the animation of the tooltip off, in a chart that sets options of the tooltip.

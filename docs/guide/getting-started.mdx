@@ -1,5 +1,5 @@
 ---
-description: Install and import the plugin to make the points of your charts draggable, with a mouse or a finger.
+description: Install and register the plugin to make the points of your charts draggable, with a mouse or a finger.
 ---
 
 import { PackageManagerTabs } from "@rspress/core/theme";
@@ -12,15 +12,19 @@ Requires Chart.js 3.9.1 or later, including 4.x. Version 3 is a release candidat
 
 <PackageManagerTabs command="install chartjs-plugin-dragdata@rc" />
 
-Without a bundler, load it from a CDN, after Chart.js:
+Without a bundler, load it from a CDN, after Chart.js. The script defines the plugin as the global `ChartJSDragDataPlugin`:
 
 ```html
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@rc/dist/chartjs-plugin-dragdata.min.js"></script>
+<script>
+	Chart.register(ChartJSDragDataPlugin);
+</script>
 ```
 
 ## Usage
 
-Import the plugin once, before creating a chart. It registers itself, and the points of every chart can then be dragged along the y-axis:
+Register the plugin once, before creating a chart. The points of every chart can then be dragged along the y-axis:
 
 <Demo id="line-categorical">
 ```ts file="<root>/demos/line-categorical.ts"
@@ -33,6 +37,16 @@ A drag writes the new value into `chart.data.datasets[datasetIndex].data[index]`
 
 To disable dragging for a chart, set `options.plugins.dragData` to `false`. For the other options, see [Configuration](./configuration).
 
+To use the plugin in some charts only, do not register it. Pass it in the `plugins` of those charts instead:
+
+```ts
+new Chart(canvas, {
+	type: "line",
+	plugins: [ChartJSDragDataPlugin],
+	data,
+});
+```
+
 ## Touch devices
 
 Touch needs no setup, but two things differ from a mouse:
@@ -42,7 +56,7 @@ Touch needs no setup, but two things differ from a mouse:
 
 ## TypeScript
 
-The import also adds `dragData` to the option types of Chart.js. As these depend on the chart type, TypeScript may reject another plugin in the `plugins` of a chart, with `Type 'Plugin<keyof ChartTypeRegistry, AnyObject>' is not assignable to type 'Plugin<"bar", AnyObject>'`. Cast that plugin to the type of the chart:
+The package exports the types of its options and callbacks, such as `PluginConfiguration` and `DragEventCallback`: see the [API reference](/api/). Importing it also adds `dragData` to the option types of Chart.js. As these depend on the chart type, TypeScript may reject another plugin in the `plugins` of a chart, with `Type 'Plugin<keyof ChartTypeRegistry, AnyObject>' is not assignable to type 'Plugin<"bar", AnyObject>'`. Cast that plugin to the type of the chart:
 
 ```ts
 import type { Plugin } from "chart.js";

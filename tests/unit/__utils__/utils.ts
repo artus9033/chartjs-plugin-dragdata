@@ -10,7 +10,7 @@ import type {
 import _ from "lodash";
 import { expect } from "vitest";
 
-import type { ChartDataItemType } from "../../../src";
+import ChartJSDragDataPlugin, { type ChartDataItemType } from "../../../src";
 import { JsdomTestChartOptions, genericChartData } from "../../__data__/chart";
 import type { Point2DObject } from "../../__utils__/testTypes";
 import type { UnitTestCategory } from "../../__utils__/testsConfig";
@@ -55,6 +55,7 @@ export function setupChartInstance<T extends keyof ChartTypeRegistry>(
 			_.cloneDeep(JsdomTestChartOptions),
 			_.cloneDeep(customOptions ?? {}),
 		) as any,
+		plugins: [ChartJSDragDataPlugin],
 	});
 
 	// ensure these properties are initialized for chart.js helpers to be able to work properly
