@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
+import { getMagnet } from "./getMagnet";
 import { resolveRound } from "./resolveRound";
 import { roundValue } from "./roundValue";
 
@@ -78,6 +79,13 @@ export function updateData<TType extends ChartType>(
 				draggingConfiguration,
 				state,
 			);
+		}
+
+		// optionally, snap the value to the magnet already during the drag (it is applied on drag end anyway)
+		const magnet = getMagnet(chartInstance);
+		if (magnet?.applyDuringDrag && typeof magnet.to === "function") {
+			// a `to` that returns nothing leaves the value as it is
+			dataPoint = magnet.to(dataPoint) ?? dataPoint;
 		}
 
 		if (

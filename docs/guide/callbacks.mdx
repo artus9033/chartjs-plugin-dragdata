@@ -6,11 +6,11 @@ description: Keep a point fixed, discard a value or store the result of a drag.
 
 `onDragStart`, `onDrag` and `onDragEnd` are set in `options.plugins.dragData`. Each receives the mouse or touch event, the index of the dataset, the index of the point in it and the value of the point.
 
-| Callback      | Called                                  | `value`                                                              | Returning `false`                    |
-| ------------- | --------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
-| `onDragStart` | once, when a draggable point is pressed | the point as it is                                                   | cancels the drag                     |
-| `onDrag`      | on every move                           | the new point, [rounded](./rounding-and-snapping), not stored yet    | discards the value; the drag goes on |
-| `onDragEnd`   | once, on release                        | the stored point, after the [magnet](./rounding-and-snapping#magnet) | has no effect                        |
+| Callback      | Called                                  | `value`                                                                                                                                           | Returning `false`                    |
+| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `onDragStart` | once, when a draggable point is pressed | the point as it is                                                                                                                                | cancels the drag                     |
+| `onDrag`      | on every move                           | the new point, [rounded](./rounding-and-snapping) and, with [`applyDuringDrag`](./rounding-and-snapping#during-the-drag), snapped; not stored yet | discards the value; the drag goes on |
+| `onDragEnd`   | once, on release                        | the stored point, after the [magnet](./rounding-and-snapping#magnet)                                                                              | has no effect                        |
 
 ```ts
 new Chart(canvas, {

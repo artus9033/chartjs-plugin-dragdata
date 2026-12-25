@@ -226,6 +226,8 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 							round;
 						setEventX(event, eventType, 57);
 						setEventY(event, eventType, 213);
+						// the drag starts here: the end of a floating bar closer to the cursor is the dragged one
+						dragStartCallback(event, chartInstance);
 
 						const result = calcCartesian(
 							event,
@@ -419,16 +421,11 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 						DEFAULT_DRAGGING_CONFIGURATION,
 					);
 
-					expect(
-						dataPointCompatToPoint2D(resultMin)[
-							isFloatingBar
-								? // in case of the floating bar, it is the bottom edge that has been dragged,
-									// thus we have to compare the first coordinate; dataPointCompatToPoint2D maps
-									// the first coordinate to x and the second y
-									"x"
-								: "y"
-						],
-					).toStrictEqual(chartInstance.scales[yAxisID].min);
+					// in case of the floating bar, the end dragged since the drag start (the top one, which
+					// dataPointCompatToPoint2D maps to y) is still the dragged one, even below the other end
+					expect(dataPointCompatToPoint2D(resultMin).y).toStrictEqual(
+						chartInstance.scales[yAxisID].min,
+					);
 				});
 
 				// below it block is a false-positive for eslint, as it uses assertPointsEqual, which in fact asserts with expect()
