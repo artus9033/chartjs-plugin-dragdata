@@ -22,6 +22,7 @@
 		"collectCoverage": "npx tsx scripts/collectCoverage.ts && npx nyc merge coverage/merged/src coverage/merged/report/merged-coverage.json && npx nyc report --report-dir=coverage/merged/report/html --reporter=html -t coverage/merged/report && npx nyc report -t coverage/merged/report --reporter=text-summary",
 		"lint": "npx eslint .",
 		"lint:fix": "npx eslint . --fix",
+		"typecheck": "tsc --noEmit -p tsconfig.json",
 		"pretest": "npm run build && npm run build:pages && npm run cleanCoverage",
 		"prepack": "npm run build:no-coverage",
 		"prepare": "npx playwright install && npx lefthook install",
