@@ -1,0 +1,9 @@
+{
+	"extends": "../../../tsconfig.docs.json",
+	"compilerOptions": {
+		"allowImportingTsExtensions": false,
+		"rootDir": "../../..",
+		"noEmit": false
+	},
+	"include": [".", "../../typings.d.ts", "../../../demos"]
+}

@@ -1,3 +1,4 @@
+const fs = require("fs");
 const path = require("path");
 
 const commonjs = require("@rollup/plugin-commonjs");
@@ -23,8 +24,8 @@ function istanbul() {
 	return {
 		name: "istanbul",
 		transform(code, id) {
-			// skip virtual modules & bundled dependencies
-			if (id.includes("\0") || id.includes("node_modules")) return;
+			// only the plugin's sources, e.g. no bundled dependencies
+			if (!id.startsWith(path.resolve("src") + path.sep)) return;
 
 			const instrumenter = createInstrumenter({
 				esModules: true,
@@ -51,10 +52,9 @@ function istanbul() {
  * @param {string} options.file the input file
  * @param {import("rollup").ModuleFormat} options.format the format of the output module
  * @param {boolean} options.terse whether to run terser plugin
- * @param {boolean} options.bTestBuild whether to run istanbul plugin (if true) for coverage or to strip testing exports (if false)
  * @returns {import('rollup').RollupOptions} the built options
  */
-function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
+function bundleDragDataPlugin({ file, format, terse }) {
 	/** @type {import('rollup').RollupOptions} */
 	const customOptions = {
 		input: "src/index.ts",
@@ -75,14 +75,6 @@ function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
 			resolve({
 				browser: true,
 			}),
-			...(bTestBuild
-				? process.env.DISABLE_ISTANBUL_COVERAGE_AT_BUILD !== "true"
-					? [
-							// in a test build, inject istanbul and keep testing exports
-							istanbul(),
-						]
-					: []
-				: []),
 			terse ? terser() : undefined,
 			typescript({
 				tsconfig: "./tsconfig.build.json",
@@ -97,6 +89,61 @@ function bundleDragDataPlugin({ file, format, terse, bTestBuild = false }) {
 
 	return customOptions;
 }
+
+/**
+ * The page that the E2E tests run in (see tests/e2e/harness): the demos, bundled with the plugin's sources
+ * @type {import('rollup').RollupOptions}
+ */
+const e2eHarness = {
+	input: "tests/e2e/harness/harness.ts",
+	output: {
+		file: "dist/test/e2e-harness.js",
+		// a classic script, as a page opened from a file cannot load modules
+		format: "iife",
+		inlineDynamicImports: true,
+	},
+	plugins: [
+		{
+			name: "harness-aliases",
+			resolveId: (source) =>
+				({
+					"chartjs-plugin-dragdata": path.resolve("src/index.ts"),
+					"chart.js/auto": path.resolve("tests/e2e/harness/chart.ts"),
+				})[source],
+		},
+		resolve({ browser: true }),
+		...(process.env.DISABLE_ISTANBUL_COVERAGE_AT_BUILD === "true"
+			? []
+			: [istanbul()]),
+		// the plugin's sources are compiled like its bundles, so that the E2E tests run what is published
+		typescript({
+			tsconfig: "./tsconfig.build.json",
+			include: ["src/**/*.ts"],
+			// by default, the patterns above would be resolved against rootDir
+			filterRoot: process.cwd(),
+			compilerOptions: {
+				outDir: "dist/test",
+				rootDir: "src",
+				declaration: false,
+			},
+		}),
+		typescript({
+			tsconfig: "./tests/e2e/harness/tsconfig.json",
+			exclude: ["src/**/*.ts"],
+			compilerOptions: { outDir: "dist/test" },
+		}),
+		{
+			name: "harness-page",
+			generateBundle() {
+				this.emitFile({
+					type: "asset",
+					fileName: "e2e-harness.html",
+					source: fs.readFileSync("tests/e2e/harness/index.html"),
+				});
+			},
+		},
+	],
+};
 
 /** @type {import('rollup').RollupOptions[]} */
 const config = [
@@ -118,15 +165,7 @@ const config = [
 		terse: true,
 	}),
 
-	// bundle for E2E testing: instrumented with istanbul
-	bundleDragDataPlugin({
-		file: pkg.main
-			.replace(".js", "-test-browser.js")
-			.replace("dist/", "dist/test/"),
-		format: "umd",
-		terse: false,
-		bTestBuild: true,
-	}),
+	e2eHarness,
 ];
 
 module.exports = config;

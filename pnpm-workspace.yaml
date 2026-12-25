@@ -1,5 +1,4 @@
 allowBuilds:
-  esbuild: false
   lefthook: false
 
 overrides:

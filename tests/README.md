@@ -5,27 +5,26 @@ The tests double as the specification of the plugin: to learn how a feature beha
 ## Quick start
 
 ```bash
-pnpm run test:unit         # unit tests (Vitest)
-pnpm run test:integration  # integration tests (Vitest)
+pnpm test:unit        # unit tests (Vitest)
+pnpm test:integration # integration tests (Vitest)
 
-pnpm run build             # build the bundle that the E2E tests load (dist/test/*)
-pnpm run build:pages       # build the HTML pages that the E2E tests open
-pnpm run test:e2e          # end-to-end tests (Playwright)
+pnpm build            # build the page that the E2E tests run in (dist/test/*)
+pnpm test:e2e         # end-to-end tests (Playwright)
 
-pnpm test                  # everything above
-pnpm run check             # type check, ESLint, knip, build, unit & integration tests - run by lefthook before a push
-pnpm run check:all         # check + the E2E tests on Chrome
+pnpm test             # everything above
 ```
 
-Unit & integration tests import the plugin from `src/`, so they need no build. `pnpm test` runs `build` & `build:pages` for you (via `pretest`); `test:e2e` **does not**, so rebuild after changing `src/` (or keep `pnpm run build:watch` running), otherwise the E2E tests run on a stale bundle.
+Unit and integration tests import the plugin from `src/` and need no build. The E2E tests run on `dist/test/`: `pnpm test` builds it first, `pnpm test:e2e` does not, so rebuild after changing `src/` or `demos/`, or keep `pnpm build:watch` running.
 
 ## Test layers
 
-| Layer       | Location             | Runner       | What it covers                                                                                                                             |
-| ----------- | -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| unit        | `tests/unit/`        | Vitest/jsdom | single functions from `src/util` (e.g. `calcCartesian`, `getElement`, `updateData`) with Chart.js partially mocked & `d3-*` fully mocked   |
-| integration | `tests/integration/` | Vitest/jsdom | real Chart.js charts (also via `react-chartjs-2` & `vue-chartjs`) dragged with DOM mouse events - the whole pipeline, without mocks        |
-| E2E         | `tests/e2e/`         | Playwright   | the pages from `pages/` in real browsers: line & bar charts dragged on every axis, magnets, configuration changes & screenshot comparisons |
+| Layer       | Location             | Runner        | What it covers                                                                                     |
+| ----------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| unit        | `tests/unit/`        | Vitest, jsdom | single functions of `src/util`, with Chart.js partly mocked and `d3-*` mocked                      |
+| integration | `tests/integration/` | Vitest, jsdom | real charts, also through react-chartjs-2 and vue-chartjs, dragged with DOM mouse events; no mocks |
+| E2E         | `tests/e2e/`         | Playwright    | the line and bar demos in real browsers: every axis, magnets, screenshots                          |
+
+Test APIs (`describe`, `it`, `expect`, `vi`, ...) are imported from `vitest` explicitly: there are no globals.
 
 Where to add a test:
 
@@ -45,15 +44,18 @@ Where to add a test:
 
 - charts are created with `responsive: false`, so their size comes from the `width` and `height` of the canvas
 - `makeCanvasMeasurable(chart)` stubs `canvas.getBoundingClientRect()`, which Chart.js uses to translate mouse coordinates
-- `dragDataPoint(chart, { datasetIndex, index }, { y: 35 })` dispatches `mousedown` on the canvas and `mousemove`/`mouseup` on the window, like a browser does; `dragBetweenPixels()` does the same for arbitrary canvas positions.
-
-Test APIs (`describe`, `it`, `expect`, `vi`, ...) are imported from `vitest` explicitly - there are no globals.
+- `dragDataPoint(chart, { datasetIndex, index }, { y: 35 })` dispatches `mousedown` on the canvas and `mousemove`/`mouseup` on the window, like a browser does; `dragBetweenPixels()` does the same for arbitrary canvas positions
 
 Values reached by dragging are only as precise as a pixel, so compare them with `toBeCloseTo` / `expect.closeTo` (see `DRAG_PRECISION`) or set the `round` option.
 
 ### E2E tests
 
-The E2E tests open the pages built into `pages/dist-e2e/` by `pnpm run build:pages`, drag points with Playwright in several browsers (see `playwright.config.ts`) & compare screenshots stored in `tests/e2e/*.spec.ts-snapshots/`. Test scenarios (pages, drag steps, expected outcomes) are defined in `tests/__data__/`.
+The E2E tests run on the demos of the documentation site (see [demos/README.md](../demos/README.md)):
+
+- `pnpm build` bundles the harness in `tests/e2e/harness/` into `dist/test/e2e-harness.html`, the one page that the tests open. Its `window.setupChart({ demo, ... })` creates the chart of a demo by its id and exposes it as `window.testedChart`.
+- In the harness bundle, the `chart.js/auto` import of the demos resolves to `tests/e2e/harness/chart.ts`, which adds the options of the test to the demo's own: draggable axes, magnet, rounding, animations off, plugin disabled.
+- What the tests do with each demo (drag steps, which axes are category axes, whether it is tested at all) is defined by id in `tests/__data__/data.ts`. A demo without an entry there is skipped.
+- Playwright drags points in the browsers of `playwright.config.ts` and compares screenshots stored in `tests/e2e/*.spec.ts-snapshots/`. Changing the looks of a tested demo requires updating them.
 
 `pnpm install` also installs the Playwright browsers. The "Chrome" and "Microsoft Edge" projects use the browsers installed on your system: if you lack one, exclude it in a [local configuration](#local-configuration).
 
@@ -87,10 +89,10 @@ Each run prints the configuration in effect.
 
 ## Coverage
 
-Coverage is collected with Istanbul separately for each layer, always for the files in `src/`:
+Istanbul collects coverage of `src/` for each layer separately, into `coverage/<layer>/`:
 
-- `test:unit` → `coverage/unit/`, `test:integration` → `coverage/integration/`: Vitest instruments the sources (`coverage` in `vitest.config.mts`),
-- `test:e2e` → `coverage/e2e/`: the E2E pages load `dist/test/chartjs-plugin-dragdata-test-browser.js`, a UMD bundle instrumented by the `istanbul()` plugin in `rollup.config.js`; `playwright-test-coverage` collects the raw data from the browsers into `coverage/e2e/raw/` & `scripts/e2eCoverageReport.mts` maps it back to the sources.
+- unit and integration: Vitest instruments the sources (`coverage` in `vitest.config.mts`)
+- E2E: the `istanbul()` plugin in `rollup.config.js` instruments the plugin inside `dist/test/e2e-harness.js`; `playwright-test-coverage` collects the raw data into `coverage/e2e/raw/` and `scripts/e2eCoverageReport.mts` maps it back to the sources
 
 Each layer prints a summary and writes `lcov.info` and an HTML report (`coverage/<layer>/lcov-report/index.html`). There is no merged local report: CI uploads the three `lcov.info` files to Codecov, flagged `unit`, `integration` and `e2e`, and Codecov merges them.
 

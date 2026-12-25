@@ -11,10 +11,7 @@ import _ from "lodash";
 import { expect } from "vitest";
 
 import type { ChartDataItemType } from "../../../src";
-import {
-	JsdomTestChartOptions,
-	genericChartScenarioBase,
-} from "../../__data__/data";
+import { JsdomTestChartOptions, genericChartData } from "../../__data__/chart";
 import type { Point2DObject } from "../../__utils__/testTypes";
 import type { UnitTestCategory } from "../../__utils__/testsConfig";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
@@ -41,7 +38,7 @@ export function setupChartInstance<T extends keyof ChartTypeRegistry>(
 	{
 		canvasWidth = DEFAULT_TEST_CHART_INSTANCE_WIDTH,
 		canvasHeight = DEFAULT_TEST_CHART_INSTANCE_HEIGHT,
-		chartData = genericChartScenarioBase.configuration.data as any,
+		chartData = genericChartData as any,
 	}: SetupChartInstanceOptions<T> = {},
 ): TChart<T> {
 	const canvas = document.createElement("canvas");

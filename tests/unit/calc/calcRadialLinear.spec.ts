@@ -4,7 +4,7 @@ import _ from "lodash";
 import { type Mock, beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { type DragDataEvent, calcRadialLinear } from "../../../src";
-import { genericChartScenarioBase } from "../../__data__/data";
+import { genericChartData } from "../../__data__/chart";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import { setupChartInstance } from "../__utils__/utils";
 
@@ -59,10 +59,7 @@ const rAxisID = "y";
 				drawingArea: MOCK_DRAWING_AREA,
 				// @ts-ignore next line
 				getPointPositionForValue: vi.fn((index, _value) => {
-					let angle =
-						index *
-						((2 * Math.PI) /
-							genericChartScenarioBase.configuration.data.labels.length);
+					let angle = index * ((2 * Math.PI) / genericChartData.labels.length);
 
 					angle = angle % (2 * Math.PI);
 
@@ -105,9 +102,7 @@ const rAxisID = "y";
 			} as any;
 		});
 
-		test.each(
-			_.range(genericChartScenarioBase.configuration.data.labels.length),
-		)(
+		test.each(_.range(genericChartData.labels.length))(
 			"should calculate 0 for data point %i when drag event occurs in the center of the chart",
 			(curIndex) => {
 				const value = calcRadialLinear(
