@@ -13,7 +13,6 @@
 		"pages/**/*.ts",
 		"pages/**/*.tsx",
 		"pages/**/*.js",
-		"types.d.ts",
 		"*.config.ts",
 		"*.config.mjs",
 		"*.config.js",
