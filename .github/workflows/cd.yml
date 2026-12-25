@@ -5,14 +5,27 @@ on:
     branches:
       - master
 
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # never cancel an in-progress Pages deployment, only queue the latest one
+  cancel-in-progress: false
+
 jobs:
   build-demos:
     name: Build demos
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read # to checkout the repository
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup environment
         uses: ./.github/actions/setup
@@ -24,13 +37,14 @@ jobs:
         run: npm run build:pages
 
       - name: Upload demos artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: pages/dist-demos
 
   publish-demos:
     name: Publish demos
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build-demos
     environment:
       name: github-pages
@@ -44,4 +58,4 @@ jobs:
     steps:
       - name: Publish demos to GH Pages
         id: publishing
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
