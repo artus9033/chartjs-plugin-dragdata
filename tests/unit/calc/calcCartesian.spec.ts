@@ -200,6 +200,56 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					dragStartCallback(event, chartInstance);
 				});
 
+				// the cursor is at 57 px -> 5.7 (x), 213 px -> 10.65 (y); the dragged data point is (5, 10),
+				// i.e. [5, 10] for a floating bar, whose edge closer to the new value gets dragged
+				it.each([
+					{
+						description: "rounds each direction to its own decimal places",
+						round: { x: 0, y: 1 },
+						indexAxis: "x",
+						expected: { x: 6, y: 10.7 },
+						expectedFloatingBar: [5, 10.7],
+					},
+					{
+						description:
+							"rounds the horizontal value with `x` for horizontal charts (indexAxis: 'y')",
+						round: { x: 0 },
+						indexAxis: "y",
+						expected: { x: 6, y: 10.65 },
+						expectedFloatingBar: [6, 10],
+					},
+				] as const)(
+					"should apply the round option: $description",
+					({ round, indexAxis, expected, expectedFloatingBar }) => {
+						chartInstance.config.options!.indexAxis = indexAxis;
+						(chartInstance.config.options!.plugins!.dragData as any).round =
+							round;
+						setEventX(event, eventType, 57);
+						setEventY(event, eventType, 213);
+
+						const result = calcCartesian(
+							event,
+							chartInstance,
+							dataPointCompatFromPoint2D(
+								testDataPoint,
+								(chartInstance.config as ChartConfiguration).type,
+							),
+							DEFAULT_DRAGGING_CONFIGURATION,
+						);
+
+						if (isFloatingBar) {
+							// eslint-disable-next-line vitest/no-conditional-expect
+							expect(result).toStrictEqual(expectedFloatingBar);
+						} else {
+							assertPointsEqual({
+								expected,
+								actual: result as Point,
+								indexAxis,
+							});
+						}
+					},
+				);
+
 				// test to prevent regression of https://github.com/artus9033/chartjs-plugin-dragdata/issues/96
 				it("should not mutate chart data nor the passed in data point", () => {
 					// freeze the datasets to ensure they cannot be mutated

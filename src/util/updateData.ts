@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
+import { resolveRound } from "./resolveRound";
 import { roundValue } from "./roundValue";
 
 /** @internal */
@@ -59,11 +60,15 @@ export function updateData<TType extends ChartType>(
 			);
 			dataPoint = roundValue(
 				(cursorPos as number) - state.initValue,
-				// as in calcCartesian, from the options of the chart only, not from Chart.defaults
-				(
-					chartInstance.config.options?.plugins
-						?.dragData as OptionalPluginConfiguration<TType>
-				)?.round,
+				resolveRound(
+					// as everywhere else, `round` is read from the options of the chart, not from `Chart.defaults`
+					(
+						chartInstance.config.options?.plugins
+							?.dragData as OptionalPluginConfiguration<TType>
+					)?.round,
+					// the value axis: horizontal for horizontal (indexAxis: "y") bar charts
+					chartInstance.config.options?.indexAxis === "y" ? "x" : "y",
+				),
 			);
 		} else {
 			dataPoint = calcCartesian(
