@@ -12,29 +12,29 @@
 	"browser": "dist/chartjs-plugin-dragdata.min.js",
 	"types": "dist/typeAugmentations.d.ts",
 	"scripts": {
-		"build": "npm run rollup:base",
-		"build:no-coverage": "npx cross-env DISABLE_ISTANBUL_COVERAGE_AT_BUILD=true npm run rollup:base",
-		"build:watch": "npm run rollup:base -- --watch",
-		"build:watch:no-coverage": "npx cross-env DISABLE_ISTANBUL_COVERAGE_AT_BUILD=true npm run rollup:base -- --watch",
-		"build:pages": "npx tsx pages/src/bundle.ts",
-		"build:pages:watch": "npx tsx pages/src/watch.ts",
-		"lint": "npx eslint .",
-		"lint:fix": "npx eslint . --fix",
+		"build": "pnpm run rollup:base",
+		"build:no-coverage": "cross-env DISABLE_ISTANBUL_COVERAGE_AT_BUILD=true pnpm run rollup:base",
+		"build:watch": "pnpm run rollup:base --watch",
+		"build:watch:no-coverage": "cross-env DISABLE_ISTANBUL_COVERAGE_AT_BUILD=true pnpm run rollup:base --watch",
+		"build:pages": "tsx pages/src/bundle.ts",
+		"build:pages:watch": "tsx pages/src/watch.ts",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
 		"typecheck": "tsc --noEmit -p tsconfig.json",
-		"check": "npm run typecheck && npm run lint && npm run knip && npm run build && npm run test:unit && npm run test:integration",
-		"check:all": "npm run check && npm run build:pages && npm run test:e2e:base -- --project=Chrome && npm run test:e2e:posttest",
-		"pretest": "npm run build && npm run build:pages",
-		"prepack": "npm run build:no-coverage",
-		"prepare": "npx playwright install && npx lefthook install",
+		"check": "pnpm run typecheck && pnpm run lint && pnpm run knip && pnpm run build && pnpm run test:unit && pnpm run test:integration",
+		"check:all": "pnpm run check && pnpm run build:pages && pnpm run test:e2e:base --project=Chrome && pnpm run test:e2e:posttest",
+		"pretest": "pnpm run build && pnpm run build:pages",
+		"prepack": "pnpm run build:no-coverage",
+		"prepare": "playwright install && lefthook install",
 		"rollup:base": "rollup --config rollup.config.js",
-		"test": "npm run test:unit && npm run test:integration && npm run test:e2e",
+		"test": "pnpm run test:unit && pnpm run test:integration && pnpm run test:e2e",
 		"test:unit": "vitest run --project unit --coverage --coverage.reportsDirectory=coverage/unit",
 		"test:integration": "vitest run --project integration --coverage --coverage.reportsDirectory=coverage/integration",
-		"test:e2e": "npm run test:e2e:base && npm run test:e2e:posttest",
+		"test:e2e": "pnpm run test:e2e:base && pnpm run test:e2e:posttest",
 		"test:e2e:base": "playwright test",
-		"test:e2e:ui": "npm run test:e2e:base -- --ui && npm run test:e2e:posttest",
-		"test:e2e:headed": "npm run test:e2e:base --headed && npm run test:e2e:posttest",
-		"test:e2e:updateSnapshots": "npm run test:e2e -- -- --update-snapshots && npm run test:e2e:posttest",
+		"test:e2e:ui": "pnpm run test:e2e:base --ui && pnpm run test:e2e:posttest",
+		"test:e2e:headed": "pnpm run test:e2e:base --headed && pnpm run test:e2e:posttest",
+		"test:e2e:updateSnapshots": "pnpm run test:e2e:base --update-snapshots && pnpm run test:e2e:posttest",
 		"test:e2e:posttest": "node scripts/e2eCoverageReport.mts coverage/e2e/raw coverage/e2e",
 		"release": "release-it",
 		"knip": "knip"
@@ -52,11 +52,13 @@
 	],
 	"author": "Christoph Pahmeyer <christoph.pahmeyer@ilr.uni-bonn.de>",
 	"license": "MIT",
+	"packageManager": "pnpm@12.30.1",
 	"peerDependencies": {
 		"chart.js": "^3.9.1 || ^4.0.1"
 	},
 	"devDependencies": {
 		"@commitlint/config-conventional": "^21.3.0",
+		"@commitlint/types": "^21.3.0",
 		"@cspell/eslint-plugin": "^10.7.0",
 		"@eslint/js": "^10.0.1",
 		"@napi-rs/canvas": "^1.2.1",
@@ -82,7 +84,7 @@
 		"@types/node": "^26.6.12",
 		"@types/react": "^19.3.4",
 		"@vitest/coverage-istanbul": "^5.1.2",
-		"@vitest/eslint-plugin": "^1.6.29",
+		"@vitest/eslint-plugin": "^1.6.28",
 		"chart.js": "^4.6.4",
 		"chartjs-adapter-date-fns": "^3.0.0",
 		"chartjs-plugin-datalabels": "^2.2.0",
@@ -135,13 +137,5 @@
 		"LICENSE",
 		"README.md",
 		"CHANGELOG.md"
-	],
-	"allowScripts": {
-		"esbuild@0.28.2": true,
-		"lefthook@2.3.3": true
-	},
-	"overrides": {
-		"glob@>=9.0.0 <14.0.6": "^15.0.12",
-		"minimatch@>=7.0.0 <11.0.8": "^11.0.23"
-	}
+	]
 }
