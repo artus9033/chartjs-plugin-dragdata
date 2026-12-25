@@ -89,6 +89,21 @@ function bindDragListeners(
 		}, 0);
 	}
 
+	/**
+	 * Pointer events precede the mouse & touch events of a press, and listeners to them (e.g. Hammer.js, with which
+	 * chartjs-plugin-zoom pans & pinches) would start a gesture of their own before the drag does: withhold the
+	 * presses that grab a data point from them, and those of further pointers during a drag.
+	 */
+	function onPointerDown(event: PointerEvent) {
+		if (event.button !== 0 || event.ctrlKey) return;
+
+		const dragging = mouseGestureActive || activeTouchIdentifier !== null;
+
+		if (!dragging) util.dragStartCallback(event, chartInstance, state, true);
+		if (state.element) event.stopImmediatePropagation();
+		if (!dragging) state.element = null;
+	}
+
 	function onMouseDown(event: MouseEvent) {
 		// ignore: emulated mouse events after a touch gesture, non-primary buttons, ctrl-clicks (context menu on macOS),
 		// and a mousedown while a touch gesture is still active
@@ -108,7 +123,13 @@ function bindDragListeners(
 			util.dragEndCallback(event, chartInstance, state);
 		}
 
-		// like d3-drag, keep the gesture from being handled by other listeners (e.g. a draggable container)
+		util.dragStartCallback(event, chartInstance, state);
+
+		// if no data point was grabbed, the gesture is not ours: let other listeners (e.g. chartjs-plugin-zoom) handle it
+		if (!state.element) return;
+
+		// like d3-drag, keep the gesture from being handled by other listeners (e.g. a draggable container or
+		// chartjs-plugin-zoom, which would otherwise start a drag-to-zoom gesture of its own)
 		event.stopImmediatePropagation();
 
 		mouseGestureActive = true;
@@ -119,8 +140,6 @@ function bindDragListeners(
 		view.addEventListener("mousemove", onMouseMove, { capture: true });
 		view.addEventListener("mouseup", onMouseUp, { capture: true });
 		disableSelection();
-
-		util.dragStartCallback(event, chartInstance, state);
 	}
 
 	function onMouseMove(event: MouseEvent) {
@@ -176,7 +195,6 @@ function bindDragListeners(
 
 		activeTouchIdentifier = touch.identifier;
 		state.touch = touch;
-		event.stopImmediatePropagation();
 
 		if (touchEndingTimeout !== undefined) {
 			clearTimeout(touchEndingTimeout);
@@ -184,11 +202,15 @@ function bindDragListeners(
 		}
 
 		util.dragStartCallback(event, chartInstance, state);
+
+		// the touch is tracked regardless (so that the emulated mouse events following it are ignored), but if no data
+		// point was grabbed, the gesture is not ours: let other listeners (e.g. chartjs-plugin-zoom) handle it
+		if (state.element) event.stopImmediatePropagation();
 	}
 
 	function onTouchMove(event: TouchEvent) {
 		const touch = findActiveTouch(event);
-		if (activeTouchIdentifier === null || !touch) return;
+		if (activeTouchIdentifier === null || !state.element || !touch) return;
 
 		state.touch = touch;
 
@@ -214,24 +236,50 @@ function bindDragListeners(
 	function onTouchEnd(event: TouchEvent) {
 		if (activeTouchIdentifier === null || !findActiveTouch(event)) return;
 
-		event.stopImmediatePropagation();
 		endTouchGesture();
 
+		if (!state.element) return;
+
+		event.stopImmediatePropagation();
 		util.dragEndCallback(event, chartInstance, state);
 	}
 
-	canvas.addEventListener("mousedown", onMouseDown);
-	canvas.addEventListener("touchstart", onTouchStart, { passive: true });
-	canvas.addEventListener("touchmove", onTouchMove, { passive: false });
-	canvas.addEventListener("touchend", onTouchEnd);
-	canvas.addEventListener("touchcancel", onTouchEnd);
+	// capture: run before the other listeners on the canvas (e.g. chartjs-plugin-zoom's, which may have been bound
+	// before ours), so that they never see a gesture that grabs a data point
+	const capture = true;
+	canvas.addEventListener("pointerdown", onPointerDown, { capture });
+	canvas.addEventListener("mousedown", onMouseDown, { capture });
+	canvas.addEventListener("touchstart", onTouchStart, {
+		capture,
+		passive: true,
+	});
+	canvas.addEventListener("touchmove", onTouchMove, {
+		capture,
+		passive: false,
+	});
+	canvas.addEventListener("touchend", onTouchEnd, { capture });
+	canvas.addEventListener("touchcancel", onTouchEnd, { capture });
 
 	return function unbindDragListeners() {
-		canvas.removeEventListener("mousedown", onMouseDown);
-		canvas.removeEventListener("touchstart", onTouchStart);
-		canvas.removeEventListener("touchmove", onTouchMove);
-		canvas.removeEventListener("touchend", onTouchEnd);
-		canvas.removeEventListener("touchcancel", onTouchEnd);
+		canvas.removeEventListener("pointerdown", onPointerDown, { capture });
+		canvas.removeEventListener("mousedown", onMouseDown, { capture });
+		canvas.removeEventListener("touchstart", onTouchStart, { capture });
+		canvas.removeEventListener("touchmove", onTouchMove, { capture });
+		canvas.removeEventListener("touchend", onTouchEnd, { capture });
+		canvas.removeEventListener("touchcancel", onTouchEnd, { capture });
+
+		// abort a drag in progress (e.g. when dragging gets disabled from within onDrag): restore the tooltip
+		// animation & reset the state, as beforeEvent would otherwise keep swallowing all events of the chart
+		if (
+			mouseGestureActive ||
+			(activeTouchIdentifier !== null && state.element)
+		) {
+			const tooltipOptions = chartInstance.config.options?.plugins?.tooltip;
+			if (tooltipOptions) tooltipOptions.animation = state.eventSettings;
+		}
+		state.element = null;
+		state.curIndex = undefined;
+		state.isDragging = false;
 
 		endMouseGesture();
 		activeTouchIdentifier = null;
@@ -250,11 +298,38 @@ function bindDragListeners(
 /** Stores functions unbinding the drag listeners of each chart, keyed by the chart instance */
 const unbindListenersStore = new WeakMap<Chart, () => void>();
 
-const ChartJSDragDataPlugin = {
-	id: "dragdata",
-	statesStore: new Map<Chart["id"], DragDataState>(),
-	afterInit(chartInstance) {
-		const state: DragDataState = {
+/**
+ * Binds the drag listeners if the chart opted in, i.e. if its resolved `options.plugins.dragData` (which honours
+ * `Chart.defaults`) is `true` or an options object, and unbinds them otherwise. The plugin's hooks run for every chart
+ * it is registered for, but charts that did not opt in are left untouched.
+ */
+function syncDragListeners(chartInstance: Chart) {
+	// only `dragData` itself is read, so that none of its callbacks get resolved as scriptable options
+	const pluginOptions = chartInstance.options?.plugins?.dragData;
+	const enabled =
+		pluginOptions === true ||
+		(typeof pluginOptions === "object" && pluginOptions !== null);
+
+	if (!enabled) {
+		unbindDragListeners(chartInstance);
+	} else if (!unbindListenersStore.has(chartInstance)) {
+		unbindListenersStore.set(
+			chartInstance,
+			bindDragListeners(chartInstance, ensureState(chartInstance)),
+		);
+	}
+}
+
+function unbindDragListeners(chartInstance: Chart) {
+	unbindListenersStore.get(chartInstance)?.();
+	unbindListenersStore.delete(chartInstance);
+}
+
+function ensureState(chartInstance: Chart): DragDataState {
+	let state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id);
+
+	if (!state) {
+		state = {
 			curIndex: undefined,
 			curDatasetIndex: undefined,
 			element: null,
@@ -270,25 +345,43 @@ const ChartJSDragDataPlugin = {
 		};
 
 		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, state);
+	}
 
-		unbindListenersStore.set(
-			chartInstance,
-			bindDragListeners(chartInstance, state),
-		);
+	return state;
+}
+
+const ChartJSDragDataPlugin = {
+	id: "dragdata",
+	statesStore: new Map<Chart["id"], DragDataState>(),
+	afterInit(chartInstance) {
+		syncDragListeners(chartInstance);
+	},
+	// dragging is enabled & disabled at runtime by changing the options & calling chart.update()
+	afterUpdate(chartInstance) {
+		syncDragListeners(chartInstance);
 	},
 	beforeEvent(chartInstance) {
 		const state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id);
 
+		// only while a data point is being dragged; other events are passed through to other plugins
 		if (state?.isDragging) {
-			(chartInstance.tooltip as any | undefined)?.update();
+			const pluginOptions = chartInstance.config.options?.plugins?.dragData;
+
+			if (
+				typeof pluginOptions === "object" &&
+				pluginOptions.showTooltip === false
+			) {
+				chartInstance.tooltip?.setActiveElements([], { x: 0, y: 0 });
+			} else {
+				(chartInstance.tooltip as any | undefined)?.update();
+			}
 
 			return false;
 		}
 	},
 	beforeDestroy(chartInstance) {
 		// note: the canvas is still available in beforeDestroy, but not in afterDestroy
-		unbindListenersStore.get(chartInstance)?.();
-		unbindListenersStore.delete(chartInstance);
+		unbindDragListeners(chartInstance);
 	},
 	afterDestroy(chartInstance) {
 		ChartJSDragDataPlugin.statesStore.delete(chartInstance.id);

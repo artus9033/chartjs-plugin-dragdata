@@ -107,6 +107,7 @@ export type UnitTestCategory =
 	| "roundValue"
 	| "pluginRegistration"
 	| "dragListenersRegistration"
+	| "pluginEnablement"
 	| "calcCartesian"
 	| "calcRadialLinear"
 	| "checkDraggingConfiguration"

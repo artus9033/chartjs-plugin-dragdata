@@ -23,6 +23,8 @@ export type SetupChartInstanceOptions<T extends ChartType> = Partial<{
 	canvasWidth: number;
 	canvasHeight: number;
 	chartData: ChartConfiguration<T>["data"];
+	/** the base options that `customOptions` are merged into; defaults to `JsdomTestChartOptions` (which enable dragging) */
+	baseOptions: ChartOptions<T>;
 }>;
 
 /**
@@ -39,6 +41,7 @@ export function setupChartInstance<T extends keyof ChartTypeRegistry>(
 		canvasWidth = DEFAULT_TEST_CHART_INSTANCE_WIDTH,
 		canvasHeight = DEFAULT_TEST_CHART_INSTANCE_HEIGHT,
 		chartData = genericChartData as any,
+		baseOptions = JsdomTestChartOptions as ChartOptions<T>,
 	}: SetupChartInstanceOptions<T> = {},
 ): TChart<T> {
 	const canvas = document.createElement("canvas");
@@ -52,7 +55,7 @@ export function setupChartInstance<T extends keyof ChartTypeRegistry>(
 		data: _.cloneDeep(chartData),
 		options: _.merge(
 			// deep cloning is needed to avoid former tests mutating next tests' data
-			_.cloneDeep(JsdomTestChartOptions),
+			_.cloneDeep(baseOptions),
 			_.cloneDeep(customOptions ?? {}),
 		) as any,
 		plugins: [ChartJSDragDataPlugin],
