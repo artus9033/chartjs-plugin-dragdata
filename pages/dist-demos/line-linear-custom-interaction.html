@@ -53,7 +53,7 @@
 				for (const item of nearestItems) {
 					const value =
 						chart.data.datasets[item.datasetIndex].data[item.index].y;
-					if (value > maxValue) {
+					if (value !== null && value > maxValue) {
 						maxValue = value;
 						maxItem = item;
 					}

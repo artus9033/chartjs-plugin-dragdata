@@ -1,7 +1,6 @@
 import "../../scripts/setupEnv";
 
-import { expect as playwrightExpect } from "playwright-test-coverage";
-import { ExpectMatcherState } from "playwright/test";
+import type { ExpectMatcherState } from "playwright/test";
 
 import { euclideanDistance } from "../__utils__/cartesian";
 import Point2D from "../__utils__/structures/Point2D";
@@ -28,7 +27,9 @@ type JestExpectExtendMap = Parameters<typeof expect.extend>[0];
 // intersection of Playwright & Jest matchers extension types
 type ExpectExtendMap = JestExpectExtendMap & PlaywrightMatchersDef;
 
-const customMatchers: ExpectExtendMap = {
+// matchers shared by Jest & Playwright; each runner registers them with its own `expect` (see jestSetup.ts & playwrightSetup.ts),
+// so that this module does not load Playwright at runtime (it cannot be loaded inside the jsdom environment)
+export const customMatchers: ExpectExtendMap = {
 	pointsToBeClose(
 		p1: Point2D,
 		p2: Point2D,
@@ -60,9 +61,3 @@ const customMatchers: ExpectExtendMap = {
 		};
 	},
 };
-
-playwrightExpect.extend(customMatchers);
-
-if (typeof jest !== "undefined") {
-	expect.extend(customMatchers);
-}

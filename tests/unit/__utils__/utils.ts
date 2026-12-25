@@ -208,7 +208,7 @@ export function maxValueCustomMode(
 			chart.data.datasets[item.datasetIndex].data[item.index] as Point
 		).y;
 
-		if (value > maxValue) {
+		if (value !== null && value > maxValue) {
 			maxValue = value;
 			maxItem = item;
 		}

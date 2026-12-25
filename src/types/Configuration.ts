@@ -4,8 +4,7 @@ import { ChartDataItemType } from "./ChartJSTypes";
 import { DragEventCallback } from "./EventTypes";
 
 export type OptionalPluginConfiguration<TType extends ChartType> =
-	| PluginConfiguration<TType>
-	| undefined;
+	PluginConfiguration<TType> | undefined;
 
 /**
  * Core configuration, used as a common base for other specialized configuration types.

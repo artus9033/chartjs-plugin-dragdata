@@ -52,8 +52,9 @@ export function getElement<TType extends ChartType>(
 			undefined;
 
 		// save element settings
-		state.eventSettings =
-			chartInstance.config.options?.plugins?.tooltip?.animation;
+		// the value is only stored to be restored verbatim in dragEndCallback, hence the cast across chart types
+		state.eventSettings = chartInstance.config.options?.plugins?.tooltip
+			?.animation as DragDataState["eventSettings"];
 
 		const dataset = chartInstance.data.datasets[datasetIndex];
 		const datasetMeta = chartInstance.getDatasetMeta(datasetIndex);

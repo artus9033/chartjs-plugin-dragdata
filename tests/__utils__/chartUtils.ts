@@ -10,8 +10,7 @@ export type GetChartDatasetSamplePixelPositionFunc = (
 ) => Promise<Point2D> | Point2D;
 
 export type GetChartScalesFunc = () =>
-	| Promise<Chart["scales"]>
-	| Chart["scales"];
+	Promise<Chart["scales"]> | Chart["scales"];
 
 /**
  * Function to get the location of a point on the canvas by its specs (w.r.t. the dataset) on the screen

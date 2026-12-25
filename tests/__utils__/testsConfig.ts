@@ -24,11 +24,11 @@ export function isTestsConfigWhitelistItemAllowed<
 	TestsCategoryWhitelistKey extends keyof TestsConfig[TestsGroupKey],
 	TestsCategoryWhitelist extends
 		TestsConfig[TestsGroupKey][TestsCategoryWhitelistKey],
-	TestsCategoryWhitelistItem extends TestsCategoryWhitelist extends Whitelist<
+	TestsCategoryWhitelistItem extends (TestsCategoryWhitelist extends Whitelist<
 		infer R
 	>
 		? R
-		: never,
+		: never),
 >(
 	testsGroup: TestsGroupKey,
 	category: TestsCategoryWhitelistKey,
@@ -170,9 +170,7 @@ integration.whitelistedIntegrations = loadWhitelistFromConfig(
 /** E2E config - start */
 
 export type E2EInteraction =
-	| "standardDragging"
-	| "draggingToCanvasBoundsX"
-	| "draggingToCanvasBoundsY";
+	"standardDragging" | "draggingToCanvasBoundsX" | "draggingToCanvasBoundsY";
 
 export type E2EConfig = {
 	testedAxes: AxisSpec[];

@@ -651,6 +651,9 @@ function postprocessScenariosRegistry<
 																			: key === "x"
 																				? value!.x
 																				: value!.y,
+																)
+																.filter(
+																	(value): value is number => value !== null,
 																),
 													);
 
