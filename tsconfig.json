@@ -3,6 +3,7 @@
 	"include": [
 		"tests",
 		"*.config.ts",
+		"vitest.config.mts",
 		"knip.ts",
 		"scripts",
 		"pages/src",

@@ -1,5 +1,6 @@
 import type { Chart, ChartConfiguration, ChartType, Point } from "chart.js";
 import _ from "lodash";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	type AxisDraggingConfiguration,
@@ -7,7 +8,7 @@ import {
 	type PluginConfiguration,
 	calcCartesian,
 	getElement,
-} from "../../../dist/test/chartjs-plugin-dragdata-test";
+} from "../../../src";
 import { genericChartScenarioBase } from "../../__data__/data";
 import type { Point2DObject } from "../../__utils__/testTypes";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
@@ -172,12 +173,12 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 
 					// virtual pixel-to-value calculations
 					chartInstance.scales[xAxisID] = {
-						getValueForPixel: jest.fn((pixel) => pixel / PX_TO_VALUE_X_DIVISOR),
+						getValueForPixel: vi.fn((pixel) => pixel / PX_TO_VALUE_X_DIVISOR),
 						min: 0,
 						max: 100,
 					} as any;
 					chartInstance.scales[yAxisID] = {
-						getValueForPixel: jest.fn((pixel) => pixel / PX_TO_VALUE_Y_DIVISOR),
+						getValueForPixel: vi.fn((pixel) => pixel / PX_TO_VALUE_Y_DIVISOR),
 						min: 0,
 						max: 50,
 					} as any;
@@ -265,7 +266,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 						// floating bar scenario behaves differently: only the edge of the bar that
 						// is closer to the drag point is moved; here we drag the top edge
 
-						// eslint-disable-next-line jest/no-conditional-expect
+						// eslint-disable-next-line vitest/no-conditional-expect
 						expect(result).toStrictEqual([
 							FLOATING_BAR_DATA_POINTS[0][0], // this edge should not be moved
 							getEventY(event, eventType) / PX_TO_VALUE_Y_DIVISOR, // this edge should be moved
@@ -308,7 +309,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 						);
 
 						// the below would be a false-positive by eslint, as the block is actually in it or it.skip
-						// eslint-disable-next-line jest/no-standalone-expect
+						// eslint-disable-next-line vitest/no-standalone-expect
 						expect(dataPointCompatToPoint2D(resultMax).x).toStrictEqual(
 							chartType === "bar"
 								? testDataPoint.x
@@ -331,7 +332,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 						);
 
 						// the below would be a false-positive by eslint, as the block is actually in it or it.skip
-						// eslint-disable-next-line jest/no-standalone-expect
+						// eslint-disable-next-line vitest/no-standalone-expect
 						expect(dataPointCompatToPoint2D(resultMin).x).toStrictEqual(
 							// a vertical floating bar only moves on the y-axis, thus in this case, the x-axis value should remain unchanged
 							chartType === "bar"
@@ -384,7 +385,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 				});
 
 				// below it block is a false-positive for eslint, as it uses assertPointsEqual, which in fact asserts with expect()
-				// eslint-disable-next-line jest/expect-expect
+				// eslint-disable-next-line vitest/expect-expect
 				it("should not drag x-axis if dragX is false", () => {
 					(
 						chartInstance.config.options!.plugins!
@@ -414,7 +415,7 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 				});
 
 				// below it block is a false-positive for eslint, as it uses assertPointsEqual, which in fact asserts with expect()
-				// eslint-disable-next-line jest/expect-expect
+				// eslint-disable-next-line vitest/expect-expect
 				it("should not drag y-axis if dragY is false", () => {
 					(
 						chartInstance.config.options!.plugins!

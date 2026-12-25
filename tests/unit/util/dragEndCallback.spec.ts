@@ -1,14 +1,12 @@
 import type { Chart, InteractionItem } from "chart.js";
+import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 
-// somehow, types for jest-extended matchers in this subdirectory don't work without an explicit import
-import "jest-extended";
-
-import type { PluginConfiguration } from "../../../dist/test/chartjs-plugin-dragdata-test";
+import type { PluginConfiguration } from "../../../src";
 import ChartJSDragDataPlugin, {
 	type DragDataEvent,
 	type DragEventCallback,
 	dragEndCallback,
-} from "../../../dist/test/chartjs-plugin-dragdata-test";
+} from "../../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import { setupChartInstance } from "../__utils__/utils";
 
@@ -22,13 +20,10 @@ const rAxisID = "y";
 	? describe
 	: describe.skip)("dragEndCallback", () => {
 	let chartInstance: Chart<"line">;
-	let callback: jest.Mock<
-		ReturnType<DragEventCallback<"line">>,
-		Parameters<DragEventCallback<"line">>
-	>;
+	let callback: Mock<DragEventCallback<"line">>;
 
 	beforeEach(() => {
-		callback = jest.fn();
+		callback = vi.fn();
 
 		chartInstance = setupChartInstance("line", {
 			plugins: {
@@ -60,7 +55,7 @@ const rAxisID = "y";
 			},
 		};
 
-		const chartUpdateFunctionSpy = jest.spyOn(chartInstance, "update");
+		const chartUpdateFunctionSpy = vi.spyOn(chartInstance, "update");
 
 		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
 		expect(chartInstance.config.options.plugins?.tooltip?.animation).toBe(
@@ -71,7 +66,7 @@ const rAxisID = "y";
 	});
 
 	for (const withMagnet of [true, false]) {
-		// eslint-disable-next-line jest/valid-title
+		// eslint-disable-next-line vitest/valid-title
 		describe(withMagnet ? "with magnet" : "without magnet", () => {
 			it("should invoke callback with correct arguments and update isDragging to false", () => {
 				const event = {} as DragDataEvent;

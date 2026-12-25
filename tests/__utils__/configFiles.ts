@@ -5,8 +5,8 @@ import { parse } from "yaml";
 /**
  * Loads the tests configuration from the YAML files in tests/__config__ & deep-merges them in the order (later files
  * override earlier ones): default.yml, {env}.yml, local.yml, local-{env}.yml, where {env} is the value of the
- * NODE_CONFIG_ENV or NODE_ENV (set to 'test' by Jest) environment variable, or 'development' if neither is set.
- * To tweak the tests locally, copy default.yml to local.yml or e.g. local-test.yml (Jest only) & modify it there.
+ * NODE_CONFIG_ENV or NODE_ENV (set to 'test' by Vitest) environment variable, or 'development' if neither is set.
+ * To tweak the tests locally, copy default.yml to local.yml or e.g. local-test.yml (Vitest only) & modify it there.
  */
 
 type ConfigObject = { [key: string]: unknown };

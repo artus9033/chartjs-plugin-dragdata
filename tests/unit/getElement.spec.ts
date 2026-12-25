@@ -4,12 +4,12 @@ import type {
 	Chart as TChart,
 } from "chart.js";
 import { PointElement } from "chart.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import ChartJSDragDataPlugin, {
-	getElement,
-} from "../../dist/test/chartjs-plugin-dragdata-test";
+import ChartJSDragDataPlugin, { getElement } from "../../src";
+import { maxValueCustomMode } from "../__utils__/chartUtils";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
-import { maxValueCustomMode, setupChartInstance } from "./__utils__/utils";
+import { setupChartInstance } from "./__utils__/utils";
 
 const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 	{ index: 0, datasetIndex: 0, element: new PointElement({}) },
@@ -38,7 +38,7 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 			});
 
 			// mock getElementsAtEventForMode to always return items at first data index from both datasets
-			chartInstance.getElementsAtEventForMode = jest.fn(
+			chartInstance.getElementsAtEventForMode = vi.fn(
 				(_e, _mode, _options) =>
 					DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE,
 			);
@@ -53,8 +53,8 @@ const DEFAULT_GET_ELEMENTS_AT_EVENT_MOCK_RETURN_VALUE = [
 		});
 
 		afterEach(() => {
-			jest.restoreAllMocks(); // undo spyOn() calls
-			jest.clearAllMocks(); // clear mocks
+			vi.restoreAllMocks(); // undo spyOn() calls
+			vi.clearAllMocks(); // clear mocks
 		});
 
 		it("getElement should properly call getElementsAtEventForMode & select first returned point", () => {

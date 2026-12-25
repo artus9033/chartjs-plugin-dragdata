@@ -14,6 +14,7 @@
 		"pages/**/*.tsx",
 		"pages/**/*.js",
 		"*.config.ts",
+		"vitest.config.mts",
 		"*.config.mjs",
 		"*.config.js",
 		"knip.ts"

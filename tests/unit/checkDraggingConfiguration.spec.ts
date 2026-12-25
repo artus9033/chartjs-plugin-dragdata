@@ -1,11 +1,12 @@
 import type { Point, Chart as TChart } from "chart.js";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
 	type DraggingConfiguration,
 	type PluginConfiguration,
 	checkDraggingConfiguration,
 	getElement,
-} from "../../dist/test/chartjs-plugin-dragdata-test";
+} from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { setupChartInstance } from "./__utils__/utils";
 

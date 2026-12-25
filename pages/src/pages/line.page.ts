@@ -1,4 +1,4 @@
-import { maxValueCustomMode } from "../../../tests/unit/__utils__/utils";
+import { maxValueCustomMode } from "../../../tests/__utils__/chartUtils";
 import type { TestPageBundleFactory } from "../types";
 import { renderPage } from "../utils";
 

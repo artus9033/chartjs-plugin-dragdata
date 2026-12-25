@@ -1,6 +1,7 @@
 import type { Chart, ChartType } from "chart.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMagnet } from "../../dist/test/chartjs-plugin-dragdata-test";
+import { applyMagnet } from "../../src";
 import type { OptionalPluginConfiguration } from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { UNIT_TEST_CHART_TYPES } from "./__utils__/constants";
@@ -35,14 +36,14 @@ import { setupChartInstance } from "./__utils__/utils";
 			});
 
 			it("should update the data point using the magnet function", () => {
-				const magnetFunction = jest.fn().mockReturnValue(99.234);
+				const magnetFunction = vi.fn().mockReturnValue(99.234);
 				(chartInstance.config.options!.plugins!
 					.dragData as OptionalPluginConfiguration<typeof chartType>)!.magnet =
 					{
 						to: magnetFunction,
 					};
 
-				const chartUpdateSpy = jest.spyOn(chartInstance, "update");
+				const chartUpdateSpy = vi.spyOn(chartInstance, "update");
 
 				// since applyMagnet mutates the data point, we need to store the original value
 				const dataPointBeforeMutation = chartInstance.data.datasets[0].data[1];
