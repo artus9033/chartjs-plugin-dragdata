@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { applyMagnet } from "./applyMagnet";
 
+/** @internal */
 export function dragEndCallback<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,

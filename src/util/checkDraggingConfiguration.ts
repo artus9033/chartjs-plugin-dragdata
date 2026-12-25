@@ -6,6 +6,7 @@ import type { DragDataState } from "../types";
 import type { OptionalPluginConfiguration } from "../types/Configuration";
 import type { DraggingConfiguration } from "../types/DraggingConfiguration";
 
+/** @internal */
 export function checkDraggingConfiguration<TType extends ChartType>(
 	chartInstance: Chart<TType>,
 	datasetIndex: number,

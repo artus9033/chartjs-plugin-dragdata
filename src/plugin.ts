@@ -1,5 +1,4 @@
-import type { Plugin as ChartPlugin } from "chart.js";
-import { Chart } from "chart.js";
+import type { Chart, Plugin as ChartPlugin } from "chart.js";
 
 import type { DragDataState } from "./types";
 import * as util from "./util";
@@ -294,10 +293,7 @@ const ChartJSDragDataPlugin = {
 	afterDestroy(chartInstance) {
 		ChartJSDragDataPlugin.statesStore.delete(chartInstance.id);
 	},
-} as const satisfies ChartPlugin & Record<string, any>;
-
-// TODO: in a future major release, stop auto-registering the plugin and require users to manually register it
-// see https://chartjs-plugin-datalabels.netlify.app/guide/getting-started.html#registration
-Chart.register(ChartJSDragDataPlugin);
+	// `any`, so that the plugin is also accepted in the `plugins` of a chart of a single type, e.g. `Chart<"line">`
+} as const satisfies ChartPlugin<any> & Record<string, any>;
 
 export default ChartJSDragDataPlugin;

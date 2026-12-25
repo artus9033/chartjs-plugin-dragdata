@@ -6,7 +6,7 @@ chartjs-plugin-dragdata is a Chart.js plugin (Chart.js 3.9.1+ and 4) that lets u
 
 | Path                 | Contents                                                                                                    |
 | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `src/`               | the plugin: `plugin.ts` (hooks, registration), `util/` (drag logic), `types/` (public types)                |
+| `src/`               | the plugin: `plugin.ts` (hooks, event listeners), `util/` (drag logic), `types/` (public types)             |
 | `demos/`             | one module per live demo and their registry `index.ts`; used by the documentation site and by the E2E tests |
 | `docs/`              | the Rspress documentation site: `guide/*.mdx`, `_components/Demo.tsx`; configured in `rspress.config.mts`   |
 | `tests/unit/`        | Vitest, single functions of `src/util` and the event listeners of `plugin.ts`                               |
@@ -34,7 +34,7 @@ pnpm lint:fix
 
 - `check` type-checks, lints, runs knip, builds, runs the unit and integration tests and builds the docs (with dead-link checking). Run it before finishing any change.
 - `check:all` adds the E2E tests in Chrome.
-- The E2E tests run on `dist/test/`, which only `build` updates: rebuild after changing `src/` or `demos/`.
+- The E2E tests run on `dist/test/` and `tests/integration/package` on the bundles in `dist/`, which only `build` updates: rebuild after changing `src/` or `demos/`.
 
 ## Conventions
 
@@ -61,4 +61,4 @@ pnpm lint:fix
 - jsdom does not lay out elements. Integration tests use non-responsive charts and `makeCanvasMeasurable()` from `tests/integration/__utils__/drag.ts`; unit tests that need `chart.scales` use `setupChartWithScales()`.
 - The Playwright projects "Chrome" and "Microsoft Edge" use the browsers installed on the machine. To skip browsers you do not have, create `tests/__config__/local-development.yml` (see `tests/README.md`); do not edit `default.yml`.
 - `tsconfig.json` covers the tests and configuration, `tsconfig.docs.json` covers `docs/` and `demos/`, and `tsconfig.build.json` covers `src/`. In the demos and docs, `chartjs-plugin-dragdata` resolves to `src/index.ts`.
-- The plugin registers itself on import and keeps one state object per chart until `chart.destroy()`: the Vitest setup destroys the charts that a test leaves behind.
+- The plugin does not register itself: demos call `Chart.register(ChartJSDragDataPlugin)`, tests pass it in the `plugins` of their charts. It keeps one state object per chart until `chart.destroy()`: the Vitest setup destroys the charts that a test leaves behind.
