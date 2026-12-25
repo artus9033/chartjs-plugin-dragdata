@@ -81,7 +81,6 @@
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/vue": "^8.1.0",
 		"@trivago/prettier-plugin-sort-imports": "^7.0.0",
-		"@types/config": "^3.3.5",
 		"@types/d3-drag": "^3.0.7",
 		"@types/d3-selection": "^3.0.14",
 		"@types/ejs": "^3.1.5",
@@ -98,7 +97,6 @@
 		"chartjs-plugin-datalabels": "^2.2.0",
 		"chokidar": "^6.0.1",
 		"commitlint": "^21.3.0",
-		"config": "^4.4.2",
 		"cross-env": "^10.1.0",
 		"date-fns": "^4.4.0",
 		"ejs": "^7.0.2",
@@ -137,7 +135,8 @@
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.77.0",
 		"vue": "^3.5.48",
-		"vue-chartjs": "^5.3.7"
+		"vue-chartjs": "^5.3.7",
+		"yaml": "^2.9.1"
 	},
 	"files": [
 		"dist/**/*",

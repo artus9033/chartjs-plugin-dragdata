@@ -9,3 +9,6 @@ node_modules
 .nyc_output
 .vscode
 *.tgz
+
+# local overrides of the tests configuration
+tests/__config__/local*.yml

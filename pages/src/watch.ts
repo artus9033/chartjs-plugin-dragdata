@@ -1,5 +1,3 @@
-import "../../scripts/setupEnv";
-
 import chokidar from "chokidar";
 import path from "path";
 import { Signale } from "signale";
