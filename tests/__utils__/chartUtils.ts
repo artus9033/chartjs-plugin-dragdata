@@ -1,7 +1,7 @@
 import type { Chart } from "chart.js";
 
 import Offset2D from "./structures/Offset2D";
-import Point2D from "./structures/Point2D";
+import type Point2D from "./structures/Point2D";
 import type { DatasetPointSpec } from "./testTypes";
 
 export type GetChartDatasetSamplePixelPositionFunc = (

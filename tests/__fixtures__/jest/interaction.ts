@@ -6,10 +6,8 @@ import Offset2D from "../../__utils__/structures/Offset2D";
 import Point2D from "../../__utils__/structures/Point2D";
 import { getAxisDescription } from "../../__utils__/structures/axisSpec";
 import { describeDatasetPointSpecOrPoint } from "../../__utils__/structures/scenario";
-import {
-	GenericDragTestParams,
-	_genericTestDrag,
-} from "../generic/interaction";
+import type { GenericDragTestParams } from "../generic/interaction";
+import { _genericTestDrag } from "../generic/interaction";
 
 export async function performDragWithoutTesting({
 	chart,

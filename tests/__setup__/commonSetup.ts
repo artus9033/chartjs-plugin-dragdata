@@ -3,7 +3,7 @@ import "../../scripts/setupEnv";
 import type { ExpectMatcherState } from "playwright/test";
 
 import { euclideanDistance } from "../__utils__/cartesian";
-import Point2D from "../__utils__/structures/Point2D";
+import type Point2D from "../__utils__/structures/Point2D";
 
 type PlaywrightMatcherReturnType = {
 	message: () => string;

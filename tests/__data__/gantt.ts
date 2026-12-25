@@ -1,7 +1,7 @@
 import dateFns from "date-fns";
 
-import { TestScenario } from "../__utils__/structures/scenario";
-import { E2EInteraction } from "../__utils__/testsConfig";
+import type { TestScenario } from "../__utils__/structures/scenario";
+import type { E2EInteraction } from "../__utils__/testsConfig";
 
 const projectSteps = [
 	"Hypothesis",

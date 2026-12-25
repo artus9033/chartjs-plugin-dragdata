@@ -1,7 +1,7 @@
-import { Chart, ChartType } from "chart.js";
+import type { Chart, ChartType } from "chart.js";
 
 import { applyMagnet } from "../../dist/test/chartjs-plugin-dragdata-test";
-import { OptionalPluginConfiguration } from "../../src";
+import type { OptionalPluginConfiguration } from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { UNIT_TEST_CHART_TYPES } from "./__utils__/constants";
 import { setupChartInstance } from "./__utils__/utils";

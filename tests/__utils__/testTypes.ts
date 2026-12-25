@@ -1,4 +1,4 @@
-import Offset2D from "./structures/Offset2D";
+import type Offset2D from "./structures/Offset2D";
 
 export type DatasetPointSpec = {
 	datasetIndex: number;

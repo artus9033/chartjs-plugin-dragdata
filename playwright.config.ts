@@ -1,6 +1,7 @@
 import "./tests/e2e/__setup__/playwrightSetup";
 
-import { Project, defineConfig, devices } from "@playwright/test";
+import type { Project } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 import path from "path";
 import { Signale } from "signale";

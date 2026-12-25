@@ -1,4 +1,4 @@
-import { Chart, ChartType } from "chart.js";
+import type { Chart, ChartType } from "chart.js";
 import { getRelativePosition } from "chart.js/helpers";
 import type { Mock } from "jest-mock";
 import _ from "lodash";

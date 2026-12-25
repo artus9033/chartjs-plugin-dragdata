@@ -2,13 +2,13 @@ import type { Chart, ChartType, Point } from "chart.js";
 import { getRelativePosition } from "chart.js/helpers";
 
 import ChartJSDragDataPlugin from "../../plugin";
-import {
+import type {
 	ChartDataItemType,
 	DragDataEvent,
 	DragDataState,
 	OptionalPluginConfiguration,
 } from "../../types";
-import { AxisDraggingConfiguration } from "../../types/DraggingConfiguration";
+import type { AxisDraggingConfiguration } from "../../types/DraggingConfiguration";
 import { cloneDataPoint } from "../cloneDataPoint";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";

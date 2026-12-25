@@ -1,4 +1,4 @@
-import { Chart, ChartConfiguration, ChartType, Point } from "chart.js";
+import type { Chart, ChartConfiguration, ChartType, Point } from "chart.js";
 import _ from "lodash";
 
 import {
@@ -9,19 +9,19 @@ import {
 	getElement,
 } from "../../../dist/test/chartjs-plugin-dragdata-test";
 import { genericChartScenarioBase } from "../../__data__/data";
-import { Point2DObject } from "../../__utils__/testTypes";
+import type { Point2DObject } from "../../__utils__/testTypes";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
+import type { TestEventType } from "../__fixtures__/mockedEventUtils";
 import {
-	TestEventType,
 	getEventX,
 	getEventY,
 	setEventX,
 	setEventY,
 } from "../__fixtures__/mockedEventUtils";
+import type { SetupChartInstanceOptions } from "../__utils__/utils";
 import {
 	DEFAULT_TEST_CHART_INSTANCE_HEIGHT,
 	DEFAULT_TEST_CHART_INSTANCE_WIDTH,
-	SetupChartInstanceOptions,
 	assertPointsEqual,
 	dataPointCompatFromPoint2D,
 	dataPointCompatToPoint2D,

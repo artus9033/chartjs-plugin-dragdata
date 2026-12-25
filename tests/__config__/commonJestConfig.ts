@@ -1,4 +1,4 @@
-import { Config } from "jest";
+import type { Config } from "jest";
 
 export const testPathIgnorePatterns: string[] = [
 	"__utils__",
