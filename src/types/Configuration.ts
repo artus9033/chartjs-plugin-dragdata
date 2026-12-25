@@ -10,7 +10,8 @@ export type OptionalPluginConfiguration<TType extends ChartType> =
 /**
  * Options of the plugin for a chart, set as `options.plugins.dragData`. All are optional.
  *
- * `false` disables dragging for the chart, and likewise on a dataset, a scale or a data point.
+ * `false` disables dragging for the chart, and likewise on a dataset, a scale or a data point:
+ * see [Configuration](https://artus9033.github.io/chartjs-plugin-dragdata/guide/configuration).
  *
  * @group Configuration
  */

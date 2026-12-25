@@ -1,0 +1,37 @@
+.compatibility {
+	--compatibility-yes: #4fae8a;
+	--compatibility-no: #ec7470;
+	--compatibility-text: #fff;
+
+	width: 100%;
+	margin: 1rem 0;
+	border-collapse: collapse;
+	text-align: center;
+}
+
+.dark .compatibility {
+	--compatibility-yes: #2f7359;
+	--compatibility-no: #8f4c52;
+	--compatibility-text: #e3e6f3;
+}
+
+/* "body" outweighs the table styles of the theme */
+body .compatibility th,
+body .compatibility td {
+	padding: 0.75rem;
+	text-align: center;
+	border: 1px solid var(--rp-c-divider);
+}
+
+.compatibility td {
+	color: var(--compatibility-text);
+	font-weight: 600;
+}
+
+.compatibility__yes {
+	background: var(--compatibility-yes);
+}
+
+.compatibility__no {
+	background: var(--compatibility-no);
+}
