@@ -10,6 +10,13 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
 import { getMagnet } from "./getMagnet";
+import {
+	getBarValue,
+	getCoordinateKeys,
+	getValueAxisKey,
+	isObjectDataPoint,
+	setObjectKey,
+} from "./objectKey";
 import { resolveReplacementValue } from "./resolveReplacementValue";
 import { resolveRound } from "./resolveRound";
 import { roundValue } from "./roundValue";
@@ -45,13 +52,17 @@ export function updateData<TType extends ChartType>(
 		);
 
 		if (state.type === "radar" || state.type === "polarArea") {
-			dataPoint = calcRadialLinear(
+			const value = calcRadialLinear(
 				event,
 				chartInstance,
 				state.curIndex,
 				state.rAxisID,
 				state,
 			);
+
+			dataPoint = isObjectDataPoint(dataPoint)
+				? setObjectKey(dataPoint, getCoordinateKeys(state)[0], value)
+				: value;
 		} else if (state.stacked && !state.floatingBar) {
 			// (floating bars are dragged by their own values, as on scales that are not stacked)
 			let cursorPos = calcCartesian(
@@ -61,8 +72,8 @@ export function updateData<TType extends ChartType>(
 				draggingConfiguration,
 				state,
 			);
-			dataPoint = roundValue(
-				(cursorPos as number) - state.initValue,
+			const value = roundValue(
+				(getBarValue(state, cursorPos) as number) - state.initValue,
 				resolveRound(
 					// as everywhere else, `round` is read from the options of the chart, not from `Chart.defaults`
 					(
@@ -73,6 +84,10 @@ export function updateData<TType extends ChartType>(
 					state.valueAxis === "x" ? "x" : "y",
 				),
 			);
+
+			dataPoint = isObjectDataPoint(cursorPos)
+				? setObjectKey(cursorPos, getValueAxisKey(state), value)
+				: value;
 		} else {
 			dataPoint = calcCartesian(
 				event,
@@ -99,7 +114,7 @@ export function updateData<TType extends ChartType>(
 		if (result !== false && state.element) {
 			// a value returned by onDrag is stored as is: it is not rounded, clipped or snapped
 			chartInstance.data.datasets[state.curDatasetIndex].data[state.curIndex] =
-				resolveReplacementValue(result, dataPoint);
+				resolveReplacementValue(result, dataPoint, getCoordinateKeys(state));
 			chartInstance.update("none");
 		}
 	}

@@ -30,4 +30,9 @@ export type DragDataState = {
 	isDragging: boolean;
 	/** The finger that drags, while a touch gesture is tracked */
 	touch?: Touch;
+	/**
+	 * the chart.js `parsing` option as resolved by chart.js for the dragged dataset: the keys of its object data
+	 * points, where set (the defaults are `xAxisKey: "x"`, `yAxisKey: "y"` and, for radial charts, `key: "r"`)
+	 */
+	parsing: { xAxisKey?: string; yAxisKey?: string; key?: string } | false;
 };
