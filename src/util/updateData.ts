@@ -52,7 +52,8 @@ export function updateData<TType extends ChartType>(
 				state.rAxisID,
 				state,
 			);
-		} else if (state.stacked) {
+		} else if (state.stacked && !state.floatingBar) {
+			// (floating bars are dragged by their own values, as on scales that are not stacked)
 			let cursorPos = calcCartesian(
 				event,
 				chartInstance,
@@ -68,8 +69,8 @@ export function updateData<TType extends ChartType>(
 						chartInstance.config.options?.plugins
 							?.dragData as OptionalPluginConfiguration<TType>
 					)?.round,
-					// the value axis: horizontal for horizontal (indexAxis: "y") bar charts
-					chartInstance.config.options?.indexAxis === "y" ? "x" : "y",
+					// the value axis: horizontal for horizontal (indexAxis: "y") bars
+					state.valueAxis === "x" ? "x" : "y",
 				),
 			);
 		} else {
