@@ -1,4 +1,6 @@
-import { clipValue } from "../../../dist/test/chartjs-plugin-dragdata-test";
+import { describe, expect, it } from "vitest";
+
+import { clipValue } from "../../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 
 (isTestsConfigWhitelistItemAllowed(

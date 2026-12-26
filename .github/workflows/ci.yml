@@ -31,29 +31,72 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Install playwright dependency libraries
-        run: npx playwright install-deps
+        run: pnpm exec playwright install-deps
 
       - name: Build plugin bundles
-        run: npm run build
+        run: pnpm run build
 
       - name: Build E2E pages & demos
-        run: npm run build:pages
+        run: pnpm run build:pages
 
       - name: Run ESLint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Run type checks
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Run knip
-        run: npm run knip
+        run: pnpm run knip
 
       - name: Run tests
-        run: npm test
+        run: pnpm test
 
-      - name: Upload coverage reports to Codecov
+      # Codecov merges the uploads of a commit, the flags tell the test layers apart
+      - name: Upload unit tests coverage to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           fail_ci_if_error: false
-          files: ./coverage/merged/report/merged-coverage.json
+          disable_search: true
+          files: ./coverage/unit/lcov.info
+          flags: unit
           token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Upload integration tests coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          fail_ci_if_error: false
+          disable_search: true
+          files: ./coverage/integration/lcov.info
+          flags: integration
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Upload E2E tests coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          fail_ci_if_error: false
+          disable_search: true
+          files: ./coverage/e2e/lcov.info
+          flags: e2e
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  chartjs-3-compatibility:
+    name: Run unit tests against Chart.js 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+
+      # the oldest version allowed by peerDependencies; the main job tests the locked (newest) one
+      - name: Install Chart.js 3
+        run: pnpm add --save-dev chart.js@3.9.1
+
+      # the integration tests need react-chartjs-2 & vue-chartjs, which only support Chart.js 4
+      - name: Run unit tests
+        run: pnpm run test:unit

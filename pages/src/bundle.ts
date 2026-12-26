@@ -1,16 +1,9 @@
-import "../../scripts/setupEnv";
-
 import fs from "fs";
 import path from "path";
 import * as prettier from "prettier";
-import { Signale } from "signale";
 
 import type { TestPageBundleFactory } from "./types";
 import { requireUncached } from "./utils";
-
-const signale = new Signale({
-	scope: "Bundler",
-});
 
 const pagesSrcDirPath = path.join(path.dirname(__filename)),
 	/** Dist directory path for GH public demo pages */
@@ -25,7 +18,7 @@ const pagesSrcDirPath = path.join(path.dirname(__filename)),
 	);
 
 function copyAsset(assetSpec: AssetSpec): void {
-	signale.log(
+	console.log(
 		`Copying asset for variants ${assetSpec.variants.join(", ")}: ${assetSpec.sourcePath.replace(projectRootAbsPath, "")} -> ${assetSpec.destFileName}`,
 	);
 
@@ -183,7 +176,7 @@ export async function bundle(): Promise<boolean> {
 						bundledPage.outputFileName,
 					);
 
-					signale.log(
+					console.log(
 						`Rendering ${isE2ETest ? "E2E" : "demo"} page ${demosPageFilename} -> ${htmlDestPath.replace(projectRootAbsPath, "")}`,
 					);
 
@@ -196,7 +189,7 @@ export async function bundle(): Promise<boolean> {
 					);
 				}
 			} catch (e) {
-				signale.error(`Error rendering: ${e}`, (e as any).stack);
+				console.error(`Error rendering: ${e}`, (e as any).stack);
 
 				success = false;
 			}
@@ -209,6 +202,6 @@ export async function bundle(): Promise<boolean> {
 if (require.main === module) {
 	// eslint-disable-next-line promise/prefer-await-to-then -- this is the entrypoint, so no need to await
 	bundle().catch((e) => {
-		signale.fatal(`Bundling has failed: ${e}`, (e as any).stack);
+		console.error(`Bundling has failed: ${e}`, (e as any).stack);
 	});
 }

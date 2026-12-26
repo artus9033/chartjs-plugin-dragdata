@@ -1,16 +1,12 @@
-import config from "config";
 import path from "path";
-import { Signale } from "signale";
 
-import { TestChartTypes } from "../unit/__utils__/constants";
-import { MagnetVariant } from "./magnet";
+import type { TestChartTypes } from "../unit/__utils__/constants";
+import { configSources, getConfigValue } from "./configFiles";
+import type { MagnetVariant } from "./magnet";
 import Whitelist from "./structures/Whitelist";
-import { ALL_AXES_SPECS, AxisSpec } from "./structures/axisSpec";
-import { DeepFinalPropertiesOf } from "./types";
-
-const signale = new Signale({
-	scope: "testsConfig.ts",
-});
+import type { AxisSpec } from "./structures/axisSpec";
+import { ALL_AXES_SPECS } from "./structures/axisSpec";
+import type { DeepFinalPropertiesOf } from "./types";
 
 export function isSimpleWhitelistItemAllowed<T>(
 	whitelist: Whitelist<T> | undefined,
@@ -62,8 +58,10 @@ function maybeLoadEntryFromConfig(...args: any[]) {
 	} else {
 		const [key, mapper] = args;
 
-		if (config.has(key)) {
-			return mapper(config.get(key));
+		const value = getConfigValue(key);
+
+		if (value !== undefined) {
+			return mapper(value);
 		} else {
 			return undefined;
 		}
@@ -223,10 +221,9 @@ type ConfigSpec = {
 
 /** Prints the loaded configuration */
 export function showConfig(which?: Array<keyof TestsConfig>) {
-	signale.log(
-		`Merged tests configuration from files ${config.util
-			.getConfigSources()
-			.map(({ name }) => path.basename(name))
+	console.log(
+		`Merged tests configuration from files ${configSources
+			.map((name) => path.basename(name))
 			.join(", ")}`,
 	);
 
@@ -249,7 +246,7 @@ export function showConfig(which?: Array<keyof TestsConfig>) {
 			},
 		] satisfies ConfigSpec[]
 	).filter(({ category }) => !which || which.includes(category))) {
-		signale.log(`Config for ${displayName} tests`);
+		console.log(`Config for ${displayName} tests`);
 
 		console.table(
 			Object.entries(configuration).map(([key, value]) => ({

@@ -3,9 +3,9 @@
 	"include": [
 		"tests",
 		"*.config.ts",
+		"vitest.config.mts",
 		"knip.ts",
 		"scripts",
-		"types.d.ts",
 		"pages/src",
 		"src/typings.d.ts"
 	]

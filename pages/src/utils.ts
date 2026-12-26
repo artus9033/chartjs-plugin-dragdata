@@ -3,8 +3,8 @@ import fs from "fs";
 import path from "path";
 
 import type { TestScenarios as TestScenariosType } from "../../tests/__data__/data";
-import { AxisSpec } from "../../tests/__utils__/structures/axisSpec";
-import { BundledPage } from "./types";
+import type { AxisSpec } from "../../tests/__utils__/structures/axisSpec";
+import type { BundledPage } from "./types";
 
 export function requireUncached(module: string) {
 	delete require.cache[require.resolve(module)];

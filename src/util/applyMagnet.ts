@@ -1,6 +1,6 @@
-import { Chart, ChartType } from "chart.js";
+import type { Chart, ChartType } from "chart.js";
 
-import { ChartDataItemType, OptionalPluginConfiguration } from "../types";
+import type { ChartDataItemType, OptionalPluginConfiguration } from "../types";
 
 /**
  * Updates values to the nearest values

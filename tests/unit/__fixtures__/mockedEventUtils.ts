@@ -1,4 +1,4 @@
-import { DragDataEvent } from "../../../src";
+import type { DragDataEvent } from "../../../src";
 
 export type TestEventType = "MouseEvent" | "TouchEvent";
 

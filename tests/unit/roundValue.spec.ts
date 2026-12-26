@@ -1,4 +1,6 @@
-import { roundValue } from "../../dist/test/chartjs-plugin-dragdata-test";
+import { describe, expect, test } from "vitest";
+
+import { roundValue } from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 
 (isTestsConfigWhitelistItemAllowed(

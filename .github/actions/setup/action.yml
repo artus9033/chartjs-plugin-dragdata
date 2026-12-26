@@ -4,20 +4,17 @@ description: Setup environment for Node.JS & install dependencies
 runs:
   using: composite
   steps:
-    - name: Install native prerequisites
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev -y
+    - name: Setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
     - name: Setup Node.js
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: ".nvmrc"
-        cache: "npm"
+        cache: "pnpm"
 
-    # node_modules is not cached on purpose: 'npm ci' removes it anyway, the npm cache of actions/setup-node makes
-    # it fast & running the 'prepare' script (Playwright browsers, lefthook) on every install is required
-    - name: Install npm dependencies
+    # node_modules is not cached on purpose: the pnpm store cache of actions/setup-node makes the install fast
+    # & running the 'prepare' script (Playwright browsers, lefthook) on every install is required
+    - name: Install dependencies
       shell: bash
-      run: npm ci --legacy-peer-deps
+      run: pnpm install --frozen-lockfile

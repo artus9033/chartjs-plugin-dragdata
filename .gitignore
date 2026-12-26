@@ -6,6 +6,8 @@ pages/dist-e2e
 node_modules
 .DS_Store
 .rollup.cache
-.nyc_output
 .vscode
 *.tgz
+
+# local overrides of the tests configuration
+tests/__config__/local*.yml

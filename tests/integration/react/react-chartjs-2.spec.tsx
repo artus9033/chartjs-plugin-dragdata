@@ -1,16 +1,15 @@
 import React from "react";
 
-// false-positive (package with "exports" only):
-// eslint-disable-next-line import/no-unresolved
 import { Chart } from "react-chartjs-2";
 
 import { cleanup, render } from "@testing-library/react";
 
-import ChartJS from "chart.js/auto";
+import type ChartJS from "chart.js/auto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import ChartJSDragDataPlugin from "../../../dist/test/chartjs-plugin-dragdata-test";
+import ChartJSDragDataPlugin from "../../../src";
 import {
-	JestTestChartOptions,
+	JsdomTestChartOptions,
 	genericChartScenarioBase,
 } from "../../__data__/data";
 import { integrationAllowed } from "../__utils__";
@@ -36,7 +35,7 @@ function ChartComponent() {
 			type="line"
 			data={genericChartScenarioBase.configuration.data}
 			options={{
-				...JestTestChartOptions,
+				...JsdomTestChartOptions,
 			}}
 			plugins={[ChartJSDragDataPlugin]}
 		/>

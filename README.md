@@ -18,9 +18,9 @@ A plugin for Chart.js that makes data points draggable. Supports touch events & 
 ### Table of contents
 
 - [chartjs-plugin-dragdata.js](#chartjs-plugin-dragdatajs)
-    - [Table of contents](#table-of-contents)
-    - [Chart.js version compatibility](#chartjs-version-compatibility)
-    - [Online demos](#online-demos)
+  - [Table of contents](#table-of-contents)
+  - [Chart.js version compatibility](#chartjs-version-compatibility)
+  - [Online demos](#online-demos)
   - [Installation](#installation)
     - [npm](#npm)
     - [yarn](#yarn)
@@ -322,25 +322,25 @@ Here's a small example for a Vue.js component
 Please feel free to submit an issue or a pull request!
 If you make changes to the source files, don't forget to:
 
-- `npm run build` to build the library (outputs will be written to `dist/`) or `npm run build:watch` to run the rollup packager in watch mode and build the library each time the source files change
-- `npm run build:pages` or `npm run build:pages:watch` to build the demo & E2E test pages files; outputs will be written to `pages/dist-demos/` for demos, and to `/pages/dist-e2e` for E2E tests (the latter ones containing `eval`-using code for injecting data from Playwright)
-- run unit, integration & E2E tests with `npm run test` (or separately with `npm run test:unit`, `npm run test:integration`, `npm run test:e2e`)
-- if your changes do change the chart's appearance after performing some interaction, update snapshots by running the command `npm run test:e2e:updateSnapshots`
+- `pnpm run build` to build the library (outputs will be written to `dist/`) or `pnpm run build:watch` to run the rollup packager in watch mode and build the library each time the source files change
+- `pnpm run build:pages` or `pnpm run build:pages:watch` to build the demo & E2E test pages files; outputs will be written to `pages/dist-demos/` for demos, and to `/pages/dist-e2e` for E2E tests (the latter ones containing `eval`-using code for injecting data from Playwright)
+- run unit, integration & E2E tests with `pnpm run test` (or separately with `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run test:e2e`); each of the three writes its own coverage report to `coverage/<unit|integration|e2e>/lcov-report/index.html` (they are merged by Codecov in CI)
+- if your changes do change the chart's appearance after performing some interaction, update snapshots by running the command `pnpm run test:e2e:updateSnapshots`
+- run `pnpm run check` before pushing: it type-checks, lints, runs knip, builds & runs the unit & integration tests, stopping at the first failure (lefthook runs it on `git push` as well); `pnpm run check:all` additionally runs the E2E tests on Chrome
 - manually test your changes to ensure that they do work and don't break existing features
 - when committing, please remember that the commit message must match the [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) convention; lefthook will check that for you automatically
 - create a PR
 
 ### Additional scripts
 
-The build command comes in four variants:
+The build command comes in four variants (unit & integration tests run on the sources with Vitest, so they need no build):
 
 - `build` which builds bundles for all targets:
   - `chartjs-plugin-dragdata.esm.js`- ESM production, minified (tersed) bundle
   - `chartjs-plugin-dragdata.js`- UMD production, non-minified bundle
   - `chartjs-plugin-dragdata.min.js` - UMD production, minified (tersed) bundle
-  - `chartjs-plugin-dragdata-test.js` - bundle for Jest unit tests with coverage instrumentation code injected by `rollup-istanbul-plugin`
-  - `chartjs-plugin-dragdata-test-browser.js` - bundle for E2E test with additional test-only exports used for automatic tests, allows for injection of urlencoded configuration for Playwright and with coverage instrumentation code injected by `rollup-istanbul-plugin`
-- `build:no-coverage` which works like `build`, but does not include the `rollup-istanbul-plugin`, which may sometimes be helpful when you alter the code and encounter an error when running tests, making the result bundle not contain rubbish code injected by Istanbul
+  - `chartjs-plugin-dragdata-test-browser.js` - bundle for E2E test with additional test-only exports used for automatic tests, allows for injection of urlencoded configuration for Playwright and with coverage instrumentation code injected by Istanbul
+- `build:no-coverage` which works like `build`, but does not instrument the test bundle, which may sometimes be helpful when you alter the code and encounter an error when running tests, making the result bundle not contain rubbish code injected by Istanbul
 - `build:watch` which works as `build`, but watches source files for changes and triggers a rebuild whenever they change
 - `build:watch:no-coverage` which works like a mix of `build:watch` and `build:no-coverage`
 
