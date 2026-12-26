@@ -4,17 +4,17 @@ description: What a drag changes on each chart type, and what each type needs to
 
 # Chart types
 
-| Chart                                                   | A drag changes                                                                                                                       |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [Line](/demos/#line-linear), [scatter](/demos/#scatter) | `y`, and `x` with `dragX: true`                                                                                                      |
-| [Bubble](/demos/#bubble)                                | `y`, and `x` with `dragX: true`; never the radius                                                                                    |
-| [Bar](/demos/#bar)                                      | the value of the bar: its end follows the cursor                                                                                     |
-| [Horizontal bar](/demos/#bar-horizontal)                | the same; needs `dragX: true`                                                                                                        |
-| [Stacked bar](/demos/#bar-stacked)                      | the value of one segment, by the distance the cursor moves                                                                           |
-| [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor when the drag starts; the whole bar with [`floatingBarMode: "move"`](#floating-bars) |
-| [Radar](/demos/#radar)                                  | the value, along the axis of the point                                                                                               |
-| [Polar area](/demos/#polar)                             | the value, along the centre line of the segment                                                                                      |
-| [Pie](/demos/#pie), [doughnut](/demos/#doughnut)        | the value of the slice: its end follows the cursor around the centre                                                                 |
+| Chart                                                   | A drag changes                                                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Line](/demos/#line-linear), [scatter](/demos/#scatter) | `y`, and `x` with `dragX: true`                                                                                                                   |
+| [Bubble](/demos/#bubble)                                | `y`, and `x` with `dragX: true`; never the radius                                                                                                 |
+| [Bar](/demos/#bar)                                      | the value of the bar: its end follows the cursor                                                                                                  |
+| [Horizontal bar](/demos/#bar-horizontal)                | the same; needs `dragX: true`                                                                                                                     |
+| [Stacked bar](/demos/#bar-stacked)                      | the value of one segment, by the distance the cursor moves                                                                                        |
+| [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor when the drag starts; the whole bar with [`floatingBarMode: "move"`](#floating-bars)              |
+| [Radar](/demos/#radar)                                  | the value, along the axis of the point                                                                                                            |
+| [Polar area](/demos/#polar)                             | the value, along the centre line of the segment; the angles of two segments with [`polarArea.dragBoundaries`](#boundaries-of-polar-area-segments) |
+| [Pie](/demos/#pie), [doughnut](/demos/#doughnut)        | the value of the slice: its end follows the cursor around the centre                                                                              |
 
 In a chart that mixes dataset types, a data point is dragged as the type of its dataset.
 
@@ -85,7 +85,7 @@ Along a time axis the dragged value is stored as a timestamp in milliseconds, ev
 
 ## Radar and polar area charts
 
-The value follows the distance of the cursor from the centre of the chart. It stops at the `min` and `max` of the `r` scale, so [set both](./configuration#range):
+The value follows the distance of the cursor from the centre of the chart. It stops at the `min` and `max` of the `r` scale, so [set both](./configuration#range). Once the cursor is on the other side of the centre, the value stays the one at the centre: more than 90° away from the axis of a radar point or from the centre line of a polar area segment, and outside that segment.
 
 <Demo id="radar">
 ```ts file="<root>/demos/radar.ts"
@@ -93,6 +93,63 @@ The value follows the distance of the cursor from the centre of the chart. It st
 </Demo>
 
 Of the axis options, only `dragY` applies to these charts, at any [level](./configuration#levels). `dragX` and `dragData` on a scale have no effect.
+
+### Boundaries of polar area segments
+
+With `polarArea.dragBoundaries: true`, the boundary between two segments of a polar area chart can be dragged around the centre. One of the two segments gets wider and the other one narrower, by the angle the cursor moves. The other segments and all values stay as they are.
+
+<Demo id="polar-boundaries">
+```ts file="<root>/demos/polar-boundaries.ts"
+```
+</Demo>
+
+- A drag grabs a boundary if it starts within `boundaryHitTolerancePx` pixels of it, 8 by default, and within a quarter of the angle of the segment it starts on, so that a narrow segment can still be grabbed in its middle. Of several boundaries, it grabs the nearest. Every other drag changes a value, as without the option.
+- The boundary between the last and the first segment cannot be dragged: Chart.js starts to lay out the segments there, at the `startAngle` of the scale.
+- A segment cannot get narrower than `minSegmentAngleDeg` degrees, 1 by default. One that is narrower already cannot get narrower still.
+- A boundary cannot be grabbed if one of its two segments cannot be dragged, that is with `dragData: false` or `dragY: false` at any [level](./configuration#levels). To drag boundaries but no values, return `false` from `onDragStart`.
+- A hidden segment has no boundaries: the two visible segments around it share one.
+- All polar area datasets of a chart share their angles. Once a boundary is dragged, the plugin sets the `angle` option of each of these datasets to a function, also if you have set `angle` yourself. The function returns the angle of a segment as its share of the visible segments, so hiding a segment in the legend leaves no gap. Together they keep the angle that they had when the drag started: the full circle, unless your `angle` values add up to something else. Once a data point is added or removed, the function leaves the layout to Chart.js, and the segments are equally wide again.
+- Angles are not rounded and the magnet is not applied to them.
+- The [tooltip](./configuration#tooltip) stays on the segment it is on when the drag starts, or is hidden with `showTooltip: false`.
+
+A boundary drag calls `onBoundaryDragStart`, `onBoundaryDrag` and `onBoundaryDragEnd` instead of the [callbacks](./callbacks) of a value drag. Each receives the event, the index of the dataset, the indices of the segment that ends at the boundary and of the one that starts at it, and the angles of these two segments in degrees:
+
+```ts
+new Chart(canvas, {
+	type: "polarArea",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				polarArea: { dragBoundaries: true, minSegmentAngleDeg: 10 },
+				// no segment gets wider than half of the chart
+				onBoundaryDrag: (
+					event,
+					datasetIndex,
+					leftIndex,
+					rightIndex,
+					angles,
+				) => {
+					if (Math.max(...angles) > 180) return false;
+				},
+				onBoundaryDragEnd: (
+					event,
+					datasetIndex,
+					leftIndex,
+					rightIndex,
+					angles,
+				) => {
+					console.log(
+						`Segments ${leftIndex} and ${rightIndex} are now ${angles[0]} and ${angles[1]} degrees wide`,
+					);
+				},
+			},
+		},
+	},
+});
+```
+
+Returning `false` from `onBoundaryDragStart` cancels the drag, which then does not change a value either. Returning `false` from `onBoundaryDrag` discards the new angles, and the drag goes on. Like a press that grabs a point, one that grabs a boundary is [hidden from other listeners](./configuration#using-with-other-plugins), unless `onBoundaryDragStart` cancels it.
 
 ## Pie and doughnut charts
 

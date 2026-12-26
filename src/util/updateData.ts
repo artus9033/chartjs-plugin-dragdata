@@ -10,6 +10,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
 import { calcArc, isArcChartType } from "./calc/arc";
+import { updatePolarBoundary } from "./calc/polarBoundary";
 import { getMagnet } from "./getMagnet";
 import {
 	getBarValue,
@@ -42,6 +43,11 @@ export function updateData<TType extends ChartType>(
 		state.curIndex = state.element.index;
 
 		state.isDragging = true;
+
+		if (state.boundaryDrag) {
+			updatePolarBoundary(event, chartInstance, state);
+			return;
+		}
 
 		let dataPoint =
 			chartInstance.data.datasets[state.curDatasetIndex].data[state.curIndex]!;

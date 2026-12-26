@@ -157,6 +157,14 @@ export const demos: Demo[] = [
 		load: () => import("./polar"),
 	},
 	{
+		id: "polar-boundaries",
+		title: "Polar area, draggable boundaries",
+		description:
+			"With `polarArea.dragBoundaries`, the line between two segments can be dragged around the centre.",
+		category: "Radial",
+		load: () => import("./polar-boundaries"),
+	},
+	{
 		id: "pie",
 		title: "Pie",
 		description:
