@@ -51,6 +51,16 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	showTooltip?: boolean;
 
 	/**
+	 * How a floating bar, a `[start, end]` data point, is dragged.
+	 *
+	 * - `"resize"`: the end that is closer to the cursor when the drag starts follows the cursor.
+	 * - `"move"`: the whole bar moves by the distance the cursor moves, and keeps its length.
+	 *
+	 * @defaultValue `"resize"`
+	 */
+	floatingBarMode?: "resize" | "move";
+
+	/**
 	 * Called when a drag starts. Return `false` to cancel the drag.
 	 *
 	 * @example

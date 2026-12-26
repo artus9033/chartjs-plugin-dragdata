@@ -67,7 +67,7 @@ The returned data point has to have the shape of the dragged one: a number for a
 
 - It is stored as it is: it is not [rounded](./rounding-and-snapping#rounding), not limited to the [range](./configuration#range) of the axis and, during the drag, not snapped by the [magnet](./rounding-and-snapping#during-the-drag).
 - A returned object is merged into the data point, which keeps its other properties, such as `dragData` or the `r` of a bubble, unless the object sets them.
-- The next move starts from the cursor again, not from the returned value. Only what the drag does not change, such as the other end of a floating bar, stays as it was returned.
+- The next move starts from the cursor again, not from the returned value. Only what the drag does not change, such as the other end of a floating bar that is resized, stays as it was returned.
 - When the drag ends, the magnet is applied to the stored value, also if `onDrag` returned it. A value that `onDragEnd` returns is final: the magnet is not applied to it.
 - The [tooltip](./configuration#tooltip) shows the stored value.
 

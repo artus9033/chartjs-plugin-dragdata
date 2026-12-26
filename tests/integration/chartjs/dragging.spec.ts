@@ -8,6 +8,9 @@ import Chart, {
 	type DefaultDataPoint,
 	type Point,
 } from "chart.js/auto";
+
+import "chartjs-adapter-date-fns";
+
 import _ from "lodash";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -1440,6 +1443,32 @@ const BAR_GRAB_INSET_PX = 3;
 				expect(chart.data.datasets[0].data[1]).toBeCloseTo(35, DRAG_PRECISION);
 			});
 
+			it("drags a bar of a dataset that sets its own indexAxis: 'y' along the x-axis", () => {
+				const chart = createChart({
+					type: "bar",
+					data: {
+						labels: ["a", "b"],
+						datasets: [{ indexAxis: "y", data: [10, 20] }],
+					},
+					options: {
+						scales: {
+							x: { type: "linear", min: 0, max: 50 },
+							y: { type: "category" },
+						},
+						plugins: { dragData: { dragX: true, round: 0 } },
+					},
+				});
+				const rightEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				dragBetweenPixels(
+					chart,
+					{ x: rightEdge.x - BAR_GRAB_INSET_PX, y: rightEdge.y },
+					{ x: chart.scales.x.getPixelForValue(40), y: rightEdge.y },
+				);
+
+				expect(chart.data.datasets[0].data).toEqual([10, 40]);
+			});
+
 			it("does not grab a horizontal bar that cannot be dragged along the x-axis", () => {
 				const onDragStart = vi.fn();
 				const chart = createChart({
@@ -1582,6 +1611,427 @@ const BAR_GRAB_INSET_PX = 3;
 					10,
 					expect.closeTo(40, DRAG_PRECISION),
 				]);
+			});
+
+			describe("floating bars", () => {
+				/** drags the floating bar at `point` from the value `from` to the value `to` on its value axis */
+				function dragFloatingBar(
+					chart: Chart<"bar", unknown[]>,
+					point: { datasetIndex: number; index: number },
+					from: number,
+					to: number,
+					dragOptions?: { moves?: number },
+				) {
+					const isHorizontal = chart.options.indexAxis === "y";
+					const valueScale = isHorizontal ? chart.scales.x : chart.scales.y;
+					const at = (value: number) => {
+						const { x, y } = getDataPointPixelPosition(chart, point);
+						const pixel = valueScale.getPixelForValue(value);
+
+						return isHorizontal ? { x: pixel, y } : { x, y: pixel };
+					};
+
+					dragBetweenPixels(chart, at(from), at(to), dragOptions);
+				}
+
+				/** a bar chart with the floating bars [5, 10] & [10, 20] on a [0, 50] y-axis */
+				function createFloatingBarChart(
+					dragData: NonNullable<ChartOptions<"bar">["plugins"]>["dragData"],
+					datasetOverrides: object = {},
+				) {
+					return createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{
+									data: [
+										[5, 10],
+										[10, 20],
+									],
+									...datasetOverrides,
+								},
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData },
+						},
+					});
+				}
+
+				it("drags floating bars & regular bars of the same chart, each in its own way", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{ data: [10, 20] },
+								{
+									data: [
+										[5, 10],
+										[10, 20],
+									],
+								},
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData: { round: 0 } },
+						},
+					});
+
+					// the floating bar of the second dataset: its top end follows the cursor
+					dragFloatingBar(chart, { datasetIndex: 1, index: 1 }, 19, 30);
+					// the regular bar of the first dataset
+					dragFloatingBar(chart, SECOND_POINT, 19, 40);
+
+					expect(chart.data.datasets[1].data[1]).toEqual([10, 30]);
+					expect(chart.data.datasets[0].data[1]).toBe(40);
+				});
+
+				it("drags a floating bar of a bar dataset in a chart of another type", () => {
+					const chart = createChart<any, unknown[]>({
+						type: "line",
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{
+									type: "bar",
+									data: [
+										[5, 10],
+										[10, 20],
+									],
+								},
+								{ data: [30, 40] },
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData: { round: 0 } },
+						},
+					});
+
+					dragFloatingBar(chart, SECOND_POINT, 19, 30);
+
+					expect(chart.data.datasets[0].data[1]).toEqual([10, 30]);
+				});
+
+				it("drags a line point after a floating bar in a chart that sets the type for each dataset", () => {
+					const chart = createChart<any, unknown[]>({
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{
+									type: "bar",
+									data: [
+										[5, 10],
+										[10, 20],
+									],
+								},
+								{ type: "line", data: [30, 40] },
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData: { round: 0 } },
+						},
+					} as any);
+
+					dragFloatingBar(chart, SECOND_POINT, 19, 30);
+					dragDataPoint(chart, { datasetIndex: 1, index: 1 }, { y: 25 });
+
+					expect(chart.data.datasets[0].data[1]).toEqual([10, 30]);
+					expect(chart.data.datasets[1].data[1]).toBe(25);
+				});
+
+				it("resizes a floating bar given as date strings at the end that is closer to the cursor", () => {
+					const DAY_MS = 24 * 60 * 60 * 1000;
+					const day = (dayOfMonth: number) =>
+						new Date(Date.UTC(2026, 0, dayOfMonth)).getTime();
+					const end = new Date(day(15)).toISOString();
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{
+									data: [
+										[day(2), day(5)],
+										[new Date(day(5)).toISOString(), end],
+									],
+								},
+							],
+						},
+						options: {
+							indexAxis: "y",
+							scales: { x: { type: "time", min: day(1), max: day(31) } },
+							plugins: { dragData: { dragX: true } },
+						},
+					});
+
+					dragFloatingBar(chart, SECOND_POINT, day(6), day(3));
+
+					const bar = chart.data.datasets[0].data[1] as [number, string];
+					expect((bar[0] - day(3)) / DAY_MS).toBeCloseTo(0, DRAG_PRECISION);
+					expect(bar[1]).toBe(end);
+				});
+
+				it.each(["resize", "move"] as const)(
+					"does not grab a floating bar whose value axis is disabled (floatingBarMode: %s)",
+					(floatingBarMode) => {
+						const onDragStart = vi.fn();
+						const chart = createFloatingBarChart(
+							// the x-axis is enabled, but bars are dragged along their value axis only
+							{ floatingBarMode, dragX: true, onDragStart },
+							{ dragData: { dragY: false } },
+						);
+
+						dragFloatingBar(chart, SECOND_POINT, 19, 30);
+
+						expect(onDragStart).not.toHaveBeenCalled();
+						expect(chart.data.datasets[0].data[1]).toEqual([10, 20]);
+					},
+				);
+
+				it("resizes a floating bar on a stacked scale by its own values (floatingBarMode: resize)", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							labels: ["a", "b"],
+							datasets: [
+								{
+									data: [
+										[0, 10],
+										[0, 10],
+									],
+								},
+								{
+									data: [
+										[0, 5],
+										[0, 5],
+									],
+								},
+							],
+						},
+						options: {
+							scales: {
+								x: { stacked: true },
+								y: { stacked: true, min: 0, max: 50 },
+							},
+							plugins: { dragData: { round: 0 } },
+						},
+					});
+
+					// Chart.js draws the upper bar of "b" offset by the bar below it, i.e. from 10 to 15;
+					// its end takes the value under the cursor, so it is then drawn from 10 to 32
+					dragFloatingBar(chart, { datasetIndex: 1, index: 1 }, 14, 22);
+
+					expect(chart.data.datasets[1].data[1]).toEqual([0, 22]);
+					expect(chart.data.datasets[0].data[1]).toEqual([0, 10]);
+				});
+
+				describe("floatingBarMode: 'move'", () => {
+					it.each([
+						["vertical", "x"],
+						["horizontal (indexAxis: 'y')", "y"],
+					] as const)(
+						"moves a whole %s floating bar, keeping its size & extra elements, within the scale's bounds",
+						(_orientation, indexAxis) => {
+							const valueAxis = indexAxis === "y" ? "x" : "y";
+							const chart = createChart<"bar", unknown[]>({
+								type: "bar",
+								data: {
+									labels: ["a", "b"],
+									datasets: [
+										{
+											data: [
+												[5, 10],
+												[10, 20, { id: 7 }],
+											],
+										},
+									],
+								},
+								options: {
+									indexAxis,
+									scales: { [valueAxis]: { min: 0, max: 50 } },
+									plugins: {
+										dragData: {
+											floatingBarMode: "move",
+											round: 0,
+											dragX: true,
+										},
+									},
+								},
+							});
+
+							// grab the bar in its middle & move the cursor by 10 units
+							dragFloatingBar(chart, SECOND_POINT, 15, 25);
+							expect(chart.data.datasets[0].data[1]).toEqual([
+								20,
+								30,
+								{ id: 7 },
+							]);
+
+							// a move beyond the scale's max stops the bar at the max
+							dragFloatingBar(chart, SECOND_POINT, 25, 60);
+							expect(chart.data.datasets[0].data[1]).toEqual([
+								40,
+								50,
+								{ id: 7 },
+							]);
+						},
+					);
+
+					it("moves a floating bar on a time scale", () => {
+						const DAY_MS = 24 * 60 * 60 * 1000;
+						const day = (dayOfMonth: number) =>
+							new Date(Date.UTC(2026, 0, dayOfMonth)).getTime();
+						const chart = createChart<"bar", unknown[]>({
+							type: "bar",
+							data: {
+								labels: ["a", "b"],
+								datasets: [
+									{
+										data: [
+											[day(2), day(5)],
+											// dates as strings are parsed by the time scale
+											[
+												new Date(day(5)).toISOString(),
+												new Date(day(15)).toISOString(),
+											],
+										],
+									},
+								],
+							},
+							options: {
+								indexAxis: "y",
+								scales: { x: { type: "time", min: day(1), max: day(31) } },
+								plugins: { dragData: { floatingBarMode: "move", dragX: true } },
+							},
+						});
+
+						dragFloatingBar(chart, SECOND_POINT, day(10), day(13));
+
+						const [start, end] = chart.data.datasets[0].data[1] as number[];
+						expect((start - day(8)) / DAY_MS).toBeCloseTo(0, DRAG_PRECISION);
+						expect(end - start).toBe(day(15) - day(5));
+					});
+
+					it("moves a floating bar on a stacked scale by the distance the cursor moved", () => {
+						const chart = createChart<"bar", unknown[]>({
+							type: "bar",
+							data: {
+								labels: ["a", "b"],
+								datasets: [
+									{
+										data: [
+											[0, 10],
+											[0, 10],
+										],
+									},
+									{
+										data: [
+											[0, 5],
+											[0, 5],
+										],
+									},
+								],
+							},
+							options: {
+								scales: {
+									x: { stacked: true },
+									y: { stacked: true, min: 0, max: 50 },
+								},
+								plugins: { dragData: { floatingBarMode: "move", round: 0 } },
+							},
+						});
+
+						// Chart.js draws the upper bar of "b" offset by the bar below it, i.e. from 10 to 15
+						dragFloatingBar(chart, { datasetIndex: 1, index: 1 }, 12.5, 22.5);
+
+						expect(chart.data.datasets[1].data[1]).toEqual([10, 15]);
+						expect(chart.data.datasets[0].data[1]).toEqual([0, 10]);
+					});
+
+					/** snaps both ends of a bar to multiples of 10 */
+					const toTens = (value: unknown) =>
+						(value as number[]).map((end) => Math.round(end / 10) * 10);
+
+					it("passes the whole moved bar to the magnet when the drag ends", () => {
+						const magnetTo = vi.fn(toTens);
+						const onDrag = vi.fn();
+						const chart = createFloatingBarChart({
+							floatingBarMode: "move",
+							round: 0,
+							magnet: { to: magnetTo as any },
+							onDrag,
+						});
+
+						// [10, 20] moved by 13 units
+						dragFloatingBar(chart, SECOND_POINT, 15, 28);
+
+						expect(onDrag.mock.calls[0][3]).toEqual([23, 33]);
+						expect(magnetTo).toHaveBeenCalledExactlyOnceWith([23, 33]);
+						expect(chart.data.datasets[0].data[1]).toEqual([20, 30]);
+					});
+
+					it("snaps the whole moved bar on every move with magnet.applyDuringDrag, measuring the distance from the drag start", () => {
+						const onDrag = vi.fn();
+						const chart = createFloatingBarChart({
+							floatingBarMode: "move",
+							round: 0,
+							magnet: { to: toTens as any, applyDuringDrag: true },
+							onDrag,
+						});
+
+						// [10, 20] moved by 6 units, then by 12 units: [16, 26] & [22, 32] before the magnet
+						dragFloatingBar(chart, SECOND_POINT, 15, 27, { moves: 2 });
+
+						expect(onDrag.mock.calls.map((call) => call[3])).toEqual([
+							[20, 30],
+							[20, 30],
+						]);
+						expect(chart.data.datasets[0].data[1]).toEqual([20, 30]);
+					});
+
+					it("stores an array returned by onDrag as is & keeps moving the bar from where it was grabbed", () => {
+						const computed: unknown[] = [];
+						const chart = createFloatingBarChart({
+							floatingBarMode: "move",
+							round: 0,
+							// the bar may not start above 12
+							onDrag: (_event, _datasetIndex, _index, value) => {
+								const [start, end] = value as number[];
+								computed.push(value);
+
+								if (start > 12) return [12, 12 + end - start];
+							},
+						});
+
+						// [10, 20] moved by 5 units (replaced), then by 10 units (replaced)
+						dragFloatingBar(chart, SECOND_POINT, 15, 25, { moves: 2 });
+
+						// the 2nd move is measured from the bar as it was grabbed, not from the returned one
+						expect(computed).toEqual([
+							[15, 25],
+							[20, 30],
+						]);
+						expect(chart.data.datasets[0].data[1]).toEqual([12, 22]);
+					});
+
+					it("stores an array returned by onDragEnd as the final value of the moved bar", () => {
+						const chart = createFloatingBarChart({
+							floatingBarMode: "move",
+							round: 0,
+							onDragEnd: () => [1, 2],
+						});
+
+						dragFloatingBar(chart, SECOND_POINT, 15, 25);
+
+						expect(chart.data.datasets[0].data[1]).toEqual([1, 2]);
+					});
+				});
 			});
 
 			it("moves a stacked bar segment by the distance the cursor moved, not to the cursor position", () => {
