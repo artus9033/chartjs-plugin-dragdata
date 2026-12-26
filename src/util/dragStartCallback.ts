@@ -82,8 +82,16 @@ export function dragStartCallback<TType extends ChartType>(
 		// check if dragging the dataset or datapoint is prohibited
 		if (
 			datasetDraggingDisabled ||
-			// dragging disabled on all scales
-			(xAxisDraggingDisabled && yAxisDraggingDisabled) ||
+			// radial charts are dragged along their value axis only, which `dragY` governs
+			(state.type === "radar" || state.type === "polarArea"
+				? yAxisDraggingDisabled
+				: // so are bars: their value axis is the x-axis if they are horizontal
+					datasetMeta.type === "bar"
+					? chartInstance.config.options?.indexAxis === "y"
+						? xAxisDraggingDisabled
+						: yAxisDraggingDisabled
+					: // dragging disabled on all scales
+						xAxisDraggingDisabled && yAxisDraggingDisabled) ||
 			dataPointDraggingDisabled
 		) {
 			state.element = null;
