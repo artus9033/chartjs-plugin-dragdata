@@ -1,7 +1,10 @@
 import type { ChartType } from "chart.js";
 
 import type { ChartDataItemType } from "./ChartJSTypes";
-import type { DragEventCallback } from "./EventTypes";
+import type {
+	BoundaryDragEventCallback,
+	DragEventCallback,
+} from "./EventTypes";
 
 /** @internal */
 export type OptionalPluginConfiguration<TType extends ChartType> =
@@ -61,6 +64,14 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	floatingBarMode?: "resize" | "move";
 
 	/**
+	 * Polar area charts only: lets the boundaries between the segments be dragged around the centre, which makes
+	 * one segment wider and its neighbour narrower.
+	 *
+	 * @defaultValue `undefined` (boundaries are not dragged)
+	 */
+	polarArea?: PolarAreaBoundaryDraggingConfiguration;
+
+	/**
 	 * Called when a drag starts. Return `false` to cancel the drag.
 	 *
 	 * @example
@@ -102,6 +113,29 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	>;
 
 	/**
+	 * Called when a boundary between two segments of a polar area chart is grabbed, with `polarArea.dragBoundaries`.
+	 * Return `false` to cancel the drag.
+	 */
+	onBoundaryDragStart?: BoundaryDragEventCallback;
+
+	/**
+	 * Called on every move of a boundary drag, with the new angles of the two segments.
+	 * Return `false` to discard them.
+	 *
+	 * @example
+	 * // no segment gets wider than half of the chart
+	 * onBoundaryDrag: (event, datasetIndex, leftIndex, rightIndex, angles) => {
+	 * 	if (Math.max(...angles) > 180) return false;
+	 * }
+	 */
+	onBoundaryDrag?: BoundaryDragEventCallback;
+
+	/**
+	 * Called when a boundary drag ends, with the final angles of the two segments, e.g. to store them.
+	 */
+	onBoundaryDragEnd?: BoundaryDragEventCallback;
+
+	/**
 	 * Snaps the value when a drag ends, or on every move with `applyDuringDrag`.
 	 *
 	 * @example
@@ -124,6 +158,36 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 		 */
 		applyDuringDrag?: boolean;
 	};
+};
+
+/**
+ * Dragging the boundaries between the segments of a polar area chart, as the `polarArea` option.
+ *
+ * @group Configuration
+ */
+export type PolarAreaBoundaryDraggingConfiguration = {
+	/**
+	 * Whether the boundaries between the segments can be dragged, except the one between the last and the first
+	 * segment, where Chart.js starts to lay out the segments.
+	 *
+	 * @defaultValue `false`
+	 */
+	dragBoundaries?: boolean;
+
+	/**
+	 * How far from a boundary, in pixels, a drag may start to grab it. Whatever the value, a boundary is
+	 * grabbed within a quarter of the angle of the segment under the cursor only.
+	 *
+	 * @defaultValue `8`
+	 */
+	boundaryHitTolerancePx?: number;
+
+	/**
+	 * The smallest angle, in degrees, that a segment can be narrowed to. A narrower one cannot be narrowed.
+	 *
+	 * @defaultValue `1`
+	 */
+	minSegmentAngleDeg?: number;
 };
 
 /**
