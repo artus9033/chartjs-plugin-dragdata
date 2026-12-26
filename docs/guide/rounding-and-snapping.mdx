@@ -41,7 +41,7 @@ new Chart(canvas, {
 });
 ```
 
-`x` and `y` are the horizontal and the vertical direction, not scale ids: every y-axis of a chart uses `y`, and the values of [horizontal bars](./chart-types#bar-charts) use `x`. The values of radar and polar area charts use `r`.
+`x` and `y` are the horizontal and the vertical direction, not scale ids: every y-axis of a chart uses `y`, and the values of [horizontal bars](./chart-types#bar-charts) use `x`. The values of radar and polar area charts use `r`. Pie and doughnut charts have no axis: their values use `y`, as they follow `dragY`.
 
 ## Magnet
 

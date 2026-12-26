@@ -92,6 +92,13 @@ import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 			],
 			["`r` for radial charts", "radar", false, ["r"]],
 			["the parsing `key` for radial charts", "polarArea", { key: "v" }, ["v"]],
+			["`value` for pie & doughnut charts", "pie", false, ["value"]],
+			[
+				"the parsing `key` for pie & doughnut charts",
+				"doughnut",
+				{ key: "v" },
+				["v"],
+			],
 		] as const)("resolves %s", (_description, type, parsing, expected) => {
 			expect(getCoordinateKeys(state({ type, parsing }))).toStrictEqual(
 				expected,
