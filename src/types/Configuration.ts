@@ -20,21 +20,21 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 *
 	 * @defaultValue `false`
 	 */
-	dragX: boolean;
+	dragX?: boolean;
 
 	/**
 	 * Allows dragging along the y-axis.
 	 *
 	 * @defaultValue `true`
 	 */
-	dragY: boolean;
+	dragY?: boolean;
 
 	/**
 	 * Number of decimal places the dragged value is rounded to, e.g. `1` turns `0.1234` into `0.1`.
 	 *
 	 * @defaultValue `undefined` (no rounding)
 	 */
-	round: number;
+	round?: number;
 
 	/**
 	 * Whether to turn off the tooltip animation during a drag, so that the tooltip keeps up with the point.
@@ -43,7 +43,7 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 *
 	 * @defaultValue `true`
 	 */
-	showTooltip: boolean;
+	showTooltip?: boolean;
 
 	/**
 	 * Called when a drag starts. Return `false` to cancel the drag.
@@ -54,7 +54,7 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 * 	if (datasetIndex === 0 && index === 0) return false;
 	 * }
 	 */
-	onDragStart: DragEventCallback<TType>;
+	onDragStart?: DragEventCallback<TType>;
 
 	/**
 	 * Called on every move of a drag. Return `false` to discard the new value.
@@ -65,12 +65,12 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 * 	if ((value as number) < 0) return false;
 	 * }
 	 */
-	onDrag: DragEventCallback<TType>;
+	onDrag?: DragEventCallback<TType>;
 
 	/**
 	 * Called when a drag ends, e.g. to store the final value. Its return value is ignored.
 	 */
-	onDragEnd: DragEventCallback<TType>;
+	onDragEnd?: DragEventCallback<TType>;
 
 	/**
 	 * Snaps the value when a drag ends.
@@ -79,7 +79,7 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 * // snap to whole numbers
 	 * magnet: { to: (value) => Math.round(value as number) }
 	 */
-	magnet: {
+	magnet?: {
 		/** Receives the dragged data point and returns the one to store instead. */
 		to: (value: ChartDataItemType<TType>) => ChartDataItemType<TType>;
 	};
