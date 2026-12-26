@@ -45,4 +45,24 @@ export type DragDataState = {
 		/** the last angle of the cursor around the center of the arc */
 		cursorAngle: number;
 	};
+	/** the state of dragging the boundary between two polar area chart segments (angles in degrees); undefined otherwise */
+	boundaryDrag?: {
+		datasetIndex: number;
+		/** the index of the segment on the counter-clockwise side of the boundary */
+		leftIndex: number;
+		/** the index of the segment on the clockwise side of the boundary */
+		rightIndex: number;
+		/** the angles of all segments (also hidden ones), as applied to the chart */
+		angles: number[];
+		/** the angle of the left segment when the boundary was grabbed */
+		leftAngle: number;
+		/** the sum of the angles of the visible segments when the boundary was grabbed */
+		totalAngle: number;
+		/** the angle of the right segment when the boundary was grabbed */
+		rightAngle: number;
+		/** the last angle of the cursor around the center, in radians */
+		cursorAngle: number;
+		/** the angle the cursor moved around the center since the boundary was grabbed */
+		angleDelta: number;
+	};
 };

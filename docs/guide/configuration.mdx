@@ -136,7 +136,7 @@ During a drag the tooltip stays on the dragged point and shows its changing valu
 
 ## Using with other plugins
 
-A press that grabs a point belongs to the plugin: other listeners on the canvas, and so other plugins, do not see its `pointerdown`, `mousedown` or `touchstart`, nor the mouse and touch events that follow until the release. Every other press is passed on: one on an empty area or on a point that is not draggable. Of a press that `onDragStart` cancelled, only the `pointerdown` is withheld.
+A press that grabs a point, or a [boundary of a polar area chart](./chart-types#boundaries-of-polar-area-segments), belongs to the plugin: other listeners on the canvas, and so other plugins, do not see its `pointerdown`, `mousedown` or `touchstart`, nor the mouse and touch events that follow until the release. Every other press is passed on: one on an empty area or on a point that is not draggable. Of a press that `onDragStart` or `onBoundaryDragStart` cancelled, only the `pointerdown` is withheld.
 
 So [chartjs-plugin-zoom](https://www.chartjs.org/chartjs-plugin-zoom/latest/) works next to it, with drag-to-zoom as well as with panning. In this demo, drag a point to move it, and drag from anywhere else to zoom in. A double click resets the zoom:
 

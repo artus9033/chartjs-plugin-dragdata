@@ -34,3 +34,24 @@ export type DragEventCallback<
 	index: number,
 	value: ChartDataItemType<TType>,
 ) => TResult;
+
+/**
+ * Signature of the `onBoundaryDragStart`, `onBoundaryDrag` and `onBoundaryDragEnd` callbacks of polar area charts.
+ *
+ * @param event the mouse or touch event
+ * @param datasetIndex the index of the dataset whose boundary is dragged
+ * @param leftIndex the index of the segment that ends at the boundary
+ * @param rightIndex the index of the segment that starts at the boundary, clockwise of it
+ * @param angles the angles of the two segments, `[left, right]`, in degrees: as they were before the drag in
+ * `onBoundaryDragStart`, the new ones in `onBoundaryDrag`, the final ones in `onBoundaryDragEnd`
+ * @returns `false` cancels the drag in `onBoundaryDragStart` and discards the angles in `onBoundaryDrag`
+ *
+ * @group Callbacks
+ */
+export type BoundaryDragEventCallback = (
+	event: DragDataEvent,
+	datasetIndex: number,
+	leftIndex: number,
+	rightIndex: number,
+	angles: [number, number],
+) => boolean | void;
