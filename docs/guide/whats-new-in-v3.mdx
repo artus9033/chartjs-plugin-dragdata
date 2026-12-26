@@ -92,6 +92,7 @@ A number returned by `onDrag` or `onDragEnd` used to be ignored. Now a returned 
 - `dragX` and `dragY` can be set for a single dataset or data point: see [Axes of a dataset or a data point](./configuration#axes-of-a-dataset-or-a-data-point).
 - `round` can be set for each axis, e.g. `round: { x: 0, y: 1 }`: see [Rounding](./rounding-and-snapping#rounding).
 - `magnet.applyDuringDrag` snaps the value on every move of a drag, not only when it ends: see [During the drag](./rounding-and-snapping#during-the-drag).
+- `floatingBarMode: "move"` drags a whole floating bar, which keeps its length, instead of one of its ends: see [Floating bars](./chart-types#floating-bars).
 
 ## Fixed
 
@@ -109,4 +110,9 @@ A number returned by `onDrag` or `onDragEnd` used to be ignored. Now a returned 
 - A bar that cannot be dragged along the axis of its values, such as a horizontal bar without `dragX: true`, is no longer grabbed, and the callbacks are not called for it.
 - Radar and polar area charts follow `dragY` only: `dragX: true` no longer keeps their points draggable when `dragY` is `false`. See [Radar and polar area charts](./chart-types#radar-and-polar-area-charts).
 - A `magnet` without a `to` function is ignored. `onDragEnd` used to receive `null` instead of the value.
-- The dragged end of a floating bar is decided when the drag starts. It used to change to the other end once the cursor came closer to that one. See [Bar charts](./chart-types#bar-charts).
+- The dragged end of a floating bar is decided when the drag starts. It used to change to the other end once the cursor came closer to that one. See [Floating bars](./chart-types#floating-bars).
+- Floating bars are recognised by the dragged data point, not by the first data point of the first dataset, so floating and regular bars can be mixed in a chart. See [Floating bars](./chart-types#floating-bars).
+- Dragging a floating bar in a chart with a stacked x-axis no longer replaces it with `NaN`.
+- A floating bar given as date strings on a time axis can be resized at its start as well. Its end used to be dragged wherever the bar was grabbed.
+- In a chart that mixes dataset types, a data point is dragged as the type of its dataset, not as the type of the chart. Stacked and floating bars of a `bar` dataset in a chart of another type are dragged as bars, and dragging a point of another dataset after a floating bar no longer fails.
+- Bars of a dataset that sets `indexAxis: "y"` itself are dragged along the x-axis, like the horizontal bars of a chart with `options.indexAxis: "y"`.
