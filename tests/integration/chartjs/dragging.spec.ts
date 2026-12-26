@@ -14,6 +14,7 @@ import {
 	CHART_CANVAS_SIZE_PX,
 	dragBetweenPixels,
 	dragDataPoint,
+	fireTouchEvent,
 	getDataPointPixelPosition,
 	makeCanvasMeasurable,
 } from "../__utils__/drag";
@@ -167,6 +168,20 @@ const BAR_GRAB_INSET_PX = 3;
 				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
 			});
 
+			it("leaves the tooltip animation as it is after a click next to the data points", () => {
+				const chart = createLineChart();
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragBetweenPixels(chart, { x: 5, y: 5 }, { x: 5, y: 5 });
+
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+			});
+
 			it("updates the value continuously while dragging, not only when the drag ends", () => {
 				const onDrag = vi.fn();
 				const chart = createLineChart({ onDrag });
@@ -182,6 +197,34 @@ const BAR_GRAB_INSET_PX = 3;
 					expect.closeTo(35, DRAG_PRECISION),
 					expect.closeTo(40, DRAG_PRECISION),
 				]);
+			});
+		});
+
+		describe("touch", () => {
+			it("drags the point under the finger that started the drag, not under the first finger on the screen", () => {
+				const chart = createLineChart();
+				// a finger that rests elsewhere on the page since before the drag
+				const restingFinger = { identifier: 0, x: 5, y: 5 };
+				const { x, y } = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				fireTouchEvent(chart, "touchstart", { identifier: 1, x, y }, [
+					restingFinger,
+				]);
+				fireTouchEvent(
+					chart,
+					"touchmove",
+					{ identifier: 1, x, y: chart.scales.y.getPixelForValue(35) },
+					[restingFinger],
+				);
+				fireTouchEvent(
+					chart,
+					"touchend",
+					{ identifier: 1, x, y: chart.scales.y.getPixelForValue(35) },
+					[restingFinger],
+				);
+
+				expect(chart.data.datasets[0].data[1]).toBeCloseTo(35, DRAG_PRECISION);
+				expect(chart.data.datasets[0].data[0]).toBe(10);
 			});
 		});
 

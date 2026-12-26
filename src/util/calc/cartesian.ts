@@ -1,5 +1,4 @@
 import type { Chart, ChartType, Point } from "chart.js";
-import { getRelativePosition } from "chart.js/helpers";
 
 import ChartJSDragDataPlugin from "../../plugin";
 import type {
@@ -10,6 +9,7 @@ import type {
 } from "../../types";
 import type { AxisDraggingConfiguration } from "../../types/DraggingConfiguration";
 import { cloneDataPoint } from "../cloneDataPoint";
+import { getCursorPosition } from "../getCursorPosition";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
 
@@ -26,9 +26,10 @@ export function calcCartesian<TType extends ChartType>(
 
 	const dataPoint = cloneDataPoint(data)!;
 
-	let { x: cursorX, y: cursorY } = getRelativePosition(
+	let { x: cursorX, y: cursorY } = getCursorPosition(
 		event,
-		chartInstance as any,
+		chartInstance,
+		state,
 	);
 
 	let x = chartInstance.scales[state.xAxisID].getValueForPixel(cursorX);

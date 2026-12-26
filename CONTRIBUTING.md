@@ -25,6 +25,8 @@ This also downloads the browsers of the E2E tests and installs the git hooks.
   pnpm changeset
   ```
 
+  Add one changeset for each change a user can notice, also for a fix that comes along with a feature, each with its own bump. While version 3 is a release candidate, add a matching entry to [What's new in v3](docs/guide/whats-new-in-v3.mdx) as well.
+
 ## Before you push
 
 ```bash

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-chartjs-plugin-dragdata is a Chart.js plugin (Chart.js 3.9.1+ and 4) that lets users drag data points to change their values. It is written in TypeScript and published to npm as bundles built with Rollup; D3 is bundled in.
+chartjs-plugin-dragdata is a Chart.js plugin (Chart.js 3.9.1+ and 4) that lets users drag data points to change their values. It is written in TypeScript and published to npm as bundles built with Rollup, with no dependency besides Chart.js.
 
 ## Layout
 
@@ -9,7 +9,7 @@ chartjs-plugin-dragdata is a Chart.js plugin (Chart.js 3.9.1+ and 4) that lets u
 | `src/`               | the plugin: `plugin.ts` (hooks, registration), `util/` (drag logic), `types/` (public types)                |
 | `demos/`             | one module per live demo and their registry `index.ts`; used by the documentation site and by the E2E tests |
 | `docs/`              | the Rspress documentation site: `guide/*.mdx`, `_components/Demo.tsx`; configured in `rspress.config.mts`   |
-| `tests/unit/`        | Vitest, single functions of `src/util`, D3 mocked                                                           |
+| `tests/unit/`        | Vitest, single functions of `src/util` and the event listeners of `plugin.ts`                               |
 | `tests/integration/` | Vitest, real charts dragged with DOM events in jsdom, also through react-chartjs-2 and vue-chartjs          |
 | `tests/e2e/`         | Playwright, the demos dragged in real browsers and compared with screenshots                                |
 | `scripts/`           | the E2E coverage report                                                                                     |
@@ -22,7 +22,7 @@ chartjs-plugin-dragdata is a Chart.js plugin (Chart.js 3.9.1+ and 4) that lets u
 ```bash
 pnpm check
 pnpm check:all
-pnpm test:unit getElement
+pnpm test:unit dragStartCallback
 pnpm test:unit updateData -t "onDrag"
 pnpm test:integration chartjs/dragging
 pnpm build
@@ -40,6 +40,7 @@ pnpm lint:fix
 
 - Commits follow Conventional Commits and are checked by commitlint: header at most 100 characters (aim for 72), body lines at most 100, subject not capitalised and without a full stop.
 - A change that affects the published package needs a changeset: add a file like the ones in `.changeset/` (`pnpm changeset` is interactive) with a `patch`, `minor` or `major` bump and a user-facing summary.
+- Every user-visible change gets its own changeset, also a fix or a changed default that rides along with a feature: one file per change, each with its own bump. While v3 is a release candidate (`.changeset/pre.json`), each also gets a matching entry in `docs/guide/whats-new-in-v3.mdx`: under "Breaking changes", "New" or "Fixed".
 - Never commit generated output: `dist/`, `doc_build/`, `coverage/`, `docs/api/`, `docs/_licenses.md`.
 - Never update the E2E screenshots (`tests/e2e/*-snapshots/`) unless asked to. They are compared against the demos as configured, so do not change the looks or data of a demo that has a scenario in `tests/__data__/data.ts` either.
 - Known bugs are specified by tests marked `it.fails` with a `BUG:` comment. When you fix one, turn its test into a regular `it`.

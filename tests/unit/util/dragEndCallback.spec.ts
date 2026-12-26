@@ -52,7 +52,7 @@ const rAxisID = "y";
 		const savedTooltipAnimation = { duration: 123 };
 		chartInstance.config.options = {
 			plugins: {
-				// the animation is disabled by getElement when the drag starts
+				// the animation is disabled by dragStartCallback when the drag starts
 				tooltip: { animation: false },
 			},
 		};

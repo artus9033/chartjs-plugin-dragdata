@@ -1,0 +1,32 @@
+---
+description: What version 3 breaks, adds and fixes, and what to do about each breaking change.
+---
+
+# What's new in v3
+
+## Breaking changes
+
+### `getElement` is renamed to `dragStartCallback`
+
+The function the plugin exports for the start of a drag is now named like the one for its end, `dragEndCallback`. If you call it, rename it:
+
+```diff
+- import { getElement } from "chartjs-plugin-dragdata";
++ import { dragStartCallback } from "chartjs-plugin-dragdata";
+```
+
+### Only one finger drags at a time
+
+While a finger is on the chart, further fingers on it are ignored. Before, each of them called `onDragStart`, `onDrag` and `onDragEnd` as well, for the point under the first finger.
+
+## New
+
+- The plugin no longer contains D3: it handles mouse and touch events itself.
+
+## Fixed
+
+- The properties of the `PluginConfiguration` type are optional, so that it can type an options object: `const options: PluginConfiguration<"line"> = { round: 1 }` compiles.
+- When a chart is destroyed, the plugin removes its listeners from the canvas and restores the `touch-action` style of the canvas.
+- A touch drags the point under the finger that started it, also while another finger rests on the screen. The position of the first finger on the screen used to be taken.
+- A click next to the data points no longer switches the animation of the tooltip off, in a chart that sets options of the tooltip.
+- The package no longer installs `d3-drag`, `d3-selection` and `playwright-test-coverage` alongside the plugin.

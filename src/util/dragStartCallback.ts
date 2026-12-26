@@ -14,7 +14,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 
-export function getElement<TType extends ChartType>(
+export function dragStartCallback<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,
 	state: DragDataState | undefined = ChartJSDragDataPlugin.statesStore.get(
@@ -28,6 +28,11 @@ export function getElement<TType extends ChartType>(
 
 	if (!state) return;
 
+	// save the tooltip animation settings, restored in dragEndCallback also after a press that grabs nothing
+	// the value is only stored to be restored verbatim in dragEndCallback, hence the cast across chart types
+	state.eventSettings = chartInstance.config.options?.plugins?.tooltip
+		?.animation as DragDataState["eventSettings"];
+
 	const searchMode =
 			chartInstance.config.options?.interaction?.mode ?? "nearest",
 		searchOptions = chartInstance.config.options?.interaction ?? {
@@ -35,7 +40,8 @@ export function getElement<TType extends ChartType>(
 		};
 
 	state.element = chartInstance.getElementsAtEventForMode(
-		event,
+		// the finger that drags, which need not be the first one of a touch event, the one that Chart.js would read
+		(state.touch ?? event) as Event,
 		searchMode,
 		searchOptions,
 		false,
@@ -50,11 +56,6 @@ export function getElement<TType extends ChartType>(
 			(chartInstance.config as ChartConfiguration<TType>).type ??
 			chartInstance.data.datasets[datasetIndex].type ??
 			undefined;
-
-		// save element settings
-		// the value is only stored to be restored verbatim in dragEndCallback, hence the cast across chart types
-		state.eventSettings = chartInstance.config.options?.plugins?.tooltip
-			?.animation as DragDataState["eventSettings"];
 
 		const dataset = chartInstance.data.datasets[datasetIndex];
 		const datasetMeta = chartInstance.getDatasetMeta(datasetIndex);
