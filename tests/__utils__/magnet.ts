@@ -4,7 +4,8 @@ type CoordType = Point | BubbleDataPoint;
 export type MagnetFunction = <T extends number | CoordType>(value: T) => T;
 
 export const roundToInteger: MagnetFunction = (value) => {
-	const scalarRound = (value: number) => Math.round(value);
+	const scalarRound = (value: number | null) =>
+		value === null ? null : Math.round(value);
 
 	if (typeof value === "number") {
 		return scalarRound(value) as any;
@@ -18,7 +19,8 @@ export const roundToInteger: MagnetFunction = (value) => {
 };
 
 export const roundToFirstDecimalPlace: MagnetFunction = (value) => {
-	const scalarRound = (value: number) => Math.round(value * 10) / 10;
+	const scalarRound = (value: number | null) =>
+		value === null ? null : Math.round(value * 10) / 10;
 
 	if (typeof value === "number") {
 		return scalarRound(value) as any;

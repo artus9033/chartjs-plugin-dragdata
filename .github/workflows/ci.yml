@@ -39,6 +39,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run type checks
+        run: npm run typecheck
+
       - name: Run knip
         run: npm run knip
 

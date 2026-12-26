@@ -86,12 +86,10 @@ for (const disablePlugin of [false, true]) {
 											(letter) => ` ${letter.toLowerCase()}`,
 										);
 
-										if (
-											!(
-												stepsGroup.groupName === "standardDragging" &&
-												draggableAxis === "both"
-											)
-										) {
+										if (!(
+											stepsGroup.groupName === "standardDragging" &&
+											draggableAxis === "both"
+										)) {
 											const forceDraggableAxisIncompatibility =
 												scenario.forceDraggableAxis === undefined
 													? false

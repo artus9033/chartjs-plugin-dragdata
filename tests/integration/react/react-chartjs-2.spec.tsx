@@ -1,5 +1,7 @@
 import React from "react";
 
+// false-positive (package with "exports" only):
+// eslint-disable-next-line import/no-unresolved
 import { Chart } from "react-chartjs-2";
 
 import { cleanup, render } from "@testing-library/react";

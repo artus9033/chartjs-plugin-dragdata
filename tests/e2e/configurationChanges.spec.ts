@@ -13,10 +13,7 @@ import { BAR_SAFETY_HIT_MARGIN } from "./__utils__/constants";
 import { describeEachChartType } from "./__utils__/testHelpers";
 
 type PluginEnablerLocationSpec =
-	| "x-scale"
-	| "y-scale"
-	| "dataset config"
-	| "data sample config";
+	"x-scale" | "y-scale" | "dataset config" | "data sample config";
 
 const ALL_ENABLER_LOCATION_SPECS: PluginEnablerLocationSpec[] = [
 	"x-scale",

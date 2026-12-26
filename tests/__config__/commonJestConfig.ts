@@ -18,13 +18,14 @@ const config: Config = {
 	setupFilesAfterEnv: ["../__setup__/jestSetup.ts"],
 	globalSetup: "../__setup__/jestGlobalSetup.ts",
 	transform: {
-		"^.+\\.[t|j]sx?$": [
+		"^.+\\.(m?js|jsx|tsx?)$": [
 			"babel-jest",
 			{ configFile: "<rootDir>/../../babel.config.js" },
 		],
 		"^.+\\.vue$": "@vue/vue3-jest",
 	},
-	transformIgnorePatterns: ["node_modules/(?!d3-*)"],
+	// ESM-only dependencies that need to be transformed to CommonJS for Jest
+	transformIgnorePatterns: ["node_modules/(?!(d3-[^/]+|react-chartjs-2)/)"],
 	testEnvironment: "jsdom",
 	testEnvironmentOptions: {
 		customExportConditions: ["node", "node-addons"],
