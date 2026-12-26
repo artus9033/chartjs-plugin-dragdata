@@ -101,7 +101,10 @@ function bindDragListeners(
 
 		if (!dragging) util.dragStartCallback(event, chartInstance, state, true);
 		if (state.element) event.stopImmediatePropagation();
-		if (!dragging) state.element = null;
+		if (!dragging) {
+			state.element = null;
+			state.boundaryDrag = undefined;
+		}
 	}
 
 	function onMouseDown(event: MouseEvent) {
@@ -278,6 +281,7 @@ function bindDragListeners(
 			if (tooltipOptions) tooltipOptions.animation = state.eventSettings;
 		}
 		state.element = null;
+		state.boundaryDrag = undefined;
 		state.curIndex = undefined;
 		state.isDragging = false;
 

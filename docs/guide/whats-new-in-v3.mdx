@@ -105,6 +105,7 @@ A data point with keys other than `x` and `y`, such as `{ time, percentage }` wi
 - `magnet.applyDuringDrag` snaps the value on every move of a drag, not only when it ends: see [During the drag](./rounding-and-snapping#during-the-drag).
 - `floatingBarMode: "move"` drags a whole floating bar, which keeps its length, instead of one of its ends: see [Floating bars](./chart-types#floating-bars).
 - The slices of pie and doughnut charts can be dragged: see [Pie and doughnut charts](./chart-types#pie-and-doughnut-charts).
+- `polarArea.dragBoundaries` lets the boundaries between the segments of a polar area chart be dragged around the centre: see [Boundaries of polar area segments](./chart-types#boundaries-of-polar-area-segments).
 
 ## Fixed
 
@@ -129,4 +130,5 @@ A data point with keys other than `x` and `y`, such as `{ time, percentage }` wi
 - In a chart that mixes dataset types, a data point is dragged as the type of its dataset, not as the type of the chart. Stacked and floating bars of a `bar` dataset in a chart of another type are dragged as bars, and dragging a point of another dataset after a floating bar no longer fails.
 - Bars of a dataset that sets `indexAxis: "y"` itself are dragged along the x-axis, like the horizontal bars of a chart with `options.indexAxis: "y"`.
 - Dragging a bar no longer overwrites the index key of an object data point, such as the `y` of a horizontal `{ x, y }` bar, with the index of a category.
+- A polar area segment with an [`angle`](https://www.chartjs.org/docs/latest/charts/polar.html#dataset-properties) of its own is dragged along its centre line. The centre line of an equally wide segment used to be taken, which could set the value to the minimum of the scale.
 - A data point given as an `[x, y]` array, in a line, scatter or bubble chart, stays an array when it is dragged. It used to be replaced by a number.

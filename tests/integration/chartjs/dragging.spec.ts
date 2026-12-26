@@ -161,9 +161,30 @@ function getArc(
 }
 
 /**
- * Drags an arc: grabs it in the middle of its ring at `grabAngle` & moves the cursor around the center
- * by `deltas` (each one in a separate `mousemove`, in radians, positive clockwise), at the same radius.
+ * Drags around a center: presses the mouse button at `angle` & `radius` from the center & moves the cursor
+ * around it by `deltas` (each one in a separate `mousemove`, in radians, positive clockwise), at the same radius.
  */
+function dragAround(
+	chart: Chart<any, any, any>,
+	center: { x: number; y: number },
+	radius: number,
+	angle: number,
+	deltas: number[],
+) {
+	dragThroughPixels(
+		chart,
+		[0, ...deltas].map((delta) => {
+			angle += delta;
+
+			return {
+				x: center.x + radius * Math.cos(angle),
+				y: center.y + radius * Math.sin(angle),
+			};
+		}),
+	);
+}
+
+/** Drags an arc of a pie / doughnut chart, grabbed in the middle of its ring at `grabAngle` (see {@link dragAround}) */
 function dragArc(
 	chart: Chart<any, any, any>,
 	arcLocator: { datasetIndex: number; index: number },
@@ -171,19 +192,66 @@ function dragArc(
 	deltas: number[],
 ) {
 	const arc = getArc(chart, arcLocator);
-	const radius = (arc.innerRadius + arc.outerRadius) / 2;
-	let angle = grabAngle;
 
-	dragThroughPixels(
+	dragAround(
 		chart,
-		[0, ...deltas].map((delta) => {
-			angle += delta;
+		arc,
+		(arc.innerRadius + arc.outerRadius) / 2,
+		grabAngle,
+		deltas,
+	);
+}
 
-			return {
-				x: arc.x + radius * Math.cos(angle),
-				y: arc.y + radius * Math.sin(angle),
-			};
-		}),
+type PolarDragDataOptions = NonNullable<
+	ChartOptions<"polarArea">["plugins"]
+>["dragData"];
+
+/** a polar area chart (4 values of 40 on a [0, 50] scale by default) with draggable segment boundaries */
+function createPolarChart(
+	datasets: { data: unknown[]; [key: string]: unknown }[] = [
+		{ data: [40, 40, 40, 40] },
+	],
+	dragData: PolarDragDataOptions = {},
+) {
+	return createChart({
+		type: "polarArea",
+		data: { labels: datasets[0].data.map((_, index) => index), datasets },
+		options: {
+			scales: { r: { min: 0, max: 50 } },
+			plugins: {
+				dragData: _.merge({ polarArea: { dragBoundaries: true } }, dragData),
+			},
+		},
+	} as ChartConfiguration<"polarArea">);
+}
+
+/** Returns the angles (in degrees) of the segments of a polar area dataset, as laid out by Chart.js */
+function getSegmentAngles(chart: Chart<any, any, any>, datasetIndex = 0) {
+	return chart.getDatasetMeta(datasetIndex).data.map((_, index) => {
+		const { startAngle, endAngle } = getArc(chart, { datasetIndex, index });
+
+		return (endAngle - startAngle) / DEG;
+	});
+}
+
+/**
+ * Drags the boundary at the start of the given segment of a polar area chart (grabbed at half of the segment's
+ * radius, `grabOffset` radians after the boundary) around the center by `deltas` (see {@link dragAround})
+ */
+function dragBoundary(
+	chart: Chart<any, any, any>,
+	{ datasetIndex = 0, index }: { datasetIndex?: number; index: number },
+	deltas: number[],
+	grabOffset = 0,
+) {
+	const segment = getArc(chart, { datasetIndex, index });
+
+	dragAround(
+		chart,
+		segment,
+		segment.outerRadius / 2,
+		segment.startAngle + grabOffset,
+		deltas,
 	);
 }
 
@@ -3404,6 +3472,593 @@ const BAR_GRAB_INSET_PX = 3;
 
 				it("hides the tooltip from the first move of a drag until its end with showTooltip: false", async () => {
 					const { chart, shownDuringDrag } = await dragHoveredArc(false);
+
+					expect(shownDuringDrag).toEqual([1, 0, 0]);
+					expect(chart.tooltip!.opacity).toBe(0);
+				});
+			});
+		});
+
+		describe("polar area charts: dragging segment boundaries", () => {
+			it("transfers angle between the adjacent segments, moving the boundary with the cursor", () => {
+				const onBoundaryDragStart = vi.fn(),
+					onBoundaryDrag = vi.fn(),
+					onBoundaryDragEnd = vi.fn();
+				const chart = createPolarChart(undefined, {
+					onBoundaryDragStart,
+					onBoundaryDrag,
+					onBoundaryDragEnd,
+				});
+				const boundaryBefore = getArc(chart, {
+					datasetIndex: 0,
+					index: 1,
+				}).startAngle;
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+				expectAngleCloseTo(
+					getArc(chart, { datasetIndex: 0, index: 1 }).startAngle,
+					boundaryBefore + 10 * DEG,
+				);
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(100, 0),
+					expect.closeTo(80, 0),
+					expect.closeTo(90),
+					expect.closeTo(90),
+				]);
+				expect(chart.data.datasets[0].data).toEqual([40, 40, 40, 40]);
+				expect(onBoundaryDragStart).toHaveBeenCalledExactlyOnceWith(
+					expect.any(MouseEvent),
+					0,
+					0,
+					1,
+					[90, 90],
+				);
+				const finalAngles = getSegmentAngles(chart).slice(0, 2);
+				expect(onBoundaryDrag).toHaveBeenLastCalledWith(
+					expect.any(MouseEvent),
+					0,
+					0,
+					1,
+					finalAngles.map((angle) => expect.closeTo(angle)),
+				);
+				expect(onBoundaryDragEnd).toHaveBeenCalledExactlyOnceWith(
+					expect.any(MouseEvent),
+					0,
+					0,
+					1,
+					finalAngles.map((angle) => expect.closeTo(angle)),
+				);
+			});
+
+			it("withholds the pointerdown of a press that grabs a boundary, without starting the drag yet", () => {
+				const onBoundaryDragStart = vi.fn();
+				const chart = createPolarChart(undefined, { onBoundaryDragStart });
+				const listener = vi.fn();
+				chart.canvas.addEventListener("pointerdown", listener);
+				const { x, y, outerRadius, startAngle } = getArc(chart, {
+					datasetIndex: 0,
+					index: 1,
+				});
+
+				fireEvent(
+					chart.canvas,
+					new MouseEvent("pointerdown", {
+						clientX: x + (outerRadius / 2) * Math.cos(startAngle),
+						clientY: y + (outerRadius / 2) * Math.sin(startAngle),
+						button: 0,
+						bubbles: true,
+					}),
+				);
+
+				expect(listener).not.toHaveBeenCalled();
+				// the drag itself starts with the mousedown or touchstart that follows
+				expect(onBoundaryDragStart).not.toHaveBeenCalled();
+				const state = ChartJSDragDataPlugin.statesStore.get(chart.id)!;
+				expect(state.element).toBeNull();
+				expect(state.boundaryDrag).toBeUndefined();
+			});
+
+			it("applies the angles to all polar area datasets of the chart", () => {
+				const chart = createPolarChart([
+					{ data: [40, 40, 40, 40] },
+					{ data: [30, 20, 30, 20] },
+				]);
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+				expect(getSegmentAngles(chart, 0)[0]).toBeCloseTo(100, 0);
+				expect(getSegmentAngles(chart, 1)).toEqual(
+					getSegmentAngles(chart, 0).map((angle) => expect.closeTo(angle)),
+				);
+				// the `angle` option of the datasets is now a function
+				expect(
+					chart.data.datasets.map((dataset) => typeof (dataset as any).angle),
+				).toEqual(["function", "function"]);
+			});
+
+			it("grabs the nearest boundary", () => {
+				const onBoundaryDragStart = vi.fn();
+				const chart = createPolarChart(
+					[
+						{ data: [40, 40, 40, 40], angle: [90, 90, 90, 90] },
+						{ data: [40, 40, 40, 40], angle: [86, 94, 90, 90] },
+					],
+					{ onBoundaryDragStart, polarArea: { boundaryHitTolerancePx: 100 } },
+				);
+
+				// 1 degree after the boundary of the second dataset, 3 degrees before the one of the first dataset
+				dragBoundary(chart, { datasetIndex: 1, index: 1 }, [], 1 * DEG);
+
+				expect(onBoundaryDragStart).toHaveBeenCalledWith(
+					expect.anything(),
+					1,
+					0,
+					1,
+					[86, 94],
+				);
+			});
+
+			it("follows the cursor over many moves, also beyond half a turn", () => {
+				const chart = createPolarChart([
+					{ data: [40, 40, 40, 40], angle: [20, 300, 20, 20] },
+				]);
+
+				// 200 degrees clockwise in 20 moves
+				dragBoundary(chart, { index: 1 }, Array(20).fill(10 * DEG));
+
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(220, 0),
+					expect.closeTo(100, 0),
+					expect.closeTo(20),
+					expect.closeTo(20),
+				]);
+			});
+
+			it("keeps both segments at least minSegmentAngleDeg wide", () => {
+				const chart = createPolarChart(undefined, {
+					polarArea: { minSegmentAngleDeg: 5 },
+				});
+
+				dragBoundary(chart, { index: 1 }, [120 * DEG]);
+
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(175),
+					expect.closeTo(5),
+					expect.closeTo(90),
+					expect.closeTo(90),
+				]);
+			});
+
+			it("discards the new angles for which onBoundaryDrag returns false", () => {
+				const chart = createPolarChart(undefined, {
+					onBoundaryDrag: (_event, _datasetIndex, _left, _right, [left]) =>
+						left <= 100,
+				});
+
+				dragBoundary(chart, { index: 1 }, [5 * DEG, 20 * DEG]);
+
+				// the first move was accepted, the second one was not
+				expect(getSegmentAngles(chart)[0]).toBeCloseTo(95, 0);
+			});
+
+			it.each([
+				[
+					"dragData: false on the dataset",
+					[{ data: [40, 40, 40, 40], dragData: false }],
+					undefined,
+				],
+				[
+					"dragData: false on the data point",
+					[
+						{
+							data: [
+								{ r: 40 },
+								{ r: 40, dragData: false },
+								{ r: 40 },
+								{ r: 40 },
+							],
+						},
+					],
+					undefined,
+				],
+				["dragY: false on the chart", undefined, { dragY: false }],
+				[
+					"dragY: false on the dataset",
+					[{ data: [40, 40, 40, 40], dragData: { dragY: false } }],
+					undefined,
+				],
+				[
+					"dragY: false on the data point",
+					[
+						{
+							data: [
+								{ r: 40 },
+								{ r: 40, dragData: { dragY: false } },
+								{ r: 40 },
+								{ r: 40 },
+							],
+						},
+					],
+					undefined,
+				],
+			] as const)(
+				"does not drag a boundary of a segment that cannot be dragged, with %s",
+				(_description, datasets, dragData) => {
+					const onBoundaryDragStart = vi.fn();
+					const chart = createPolarChart(datasets as any, {
+						...dragData,
+						onBoundaryDragStart,
+					});
+
+					dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+					expect(onBoundaryDragStart).not.toHaveBeenCalled();
+					expect(getSegmentAngles(chart)).toEqual([90, 90, 90, 90]);
+				},
+			);
+
+			it("drags a boundary between two segments that can be dragged, next to one that cannot", () => {
+				const chart = createPolarChart([
+					{
+						data: [{ r: 40 }, { r: 40, dragData: false }, { r: 40 }, { r: 40 }],
+					},
+				]);
+
+				const boundaryBefore = getArc(chart, {
+					datasetIndex: 0,
+					index: 3,
+				}).startAngle;
+
+				dragBoundary(chart, { index: 3 }, [10 * DEG]);
+
+				expectAngleCloseTo(
+					getArc(chart, { datasetIndex: 0, index: 3 }).startAngle,
+					boundaryBefore + 10 * DEG,
+				);
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(90),
+					expect.closeTo(90),
+					expect.closeTo(100, 0),
+					expect.closeTo(80, 0),
+				]);
+			});
+
+			it("does not grab the boundary between the last & the first segment, where the layout starts", () => {
+				const onBoundaryDragStart = vi.fn();
+				const chart = createPolarChart(undefined, { onBoundaryDragStart });
+
+				dragBoundary(chart, { index: 0 }, [10 * DEG]);
+				dragBoundary(chart, { index: 0 }, [-10 * DEG], -1 * DEG);
+
+				expect(onBoundaryDragStart).not.toHaveBeenCalled();
+				expect(getSegmentAngles(chart)).toEqual([90, 90, 90, 90]);
+				expect(
+					getArc(chart, { datasetIndex: 0, index: 0 }).startAngle,
+				).toBeCloseTo(-90 * DEG);
+			});
+
+			it("does not move a segment that is narrower than minSegmentAngleDeg to it, but lets it get wider", () => {
+				const chart = createPolarChart(
+					[{ data: [40, 40, 40, 40], angle: [5, 175, 90, 90] }],
+					{ polarArea: { minSegmentAngleDeg: 10 } },
+				);
+
+				dragBoundary(chart, { index: 1 }, [-0.5 * DEG]);
+
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(5),
+					expect.closeTo(175),
+					expect.closeTo(90),
+					expect.closeTo(90),
+				]);
+
+				dragBoundary(chart, { index: 1 }, [3 * DEG]);
+
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(8, 0),
+					expect.closeTo(172, 0),
+					expect.closeTo(90),
+					expect.closeTo(90),
+				]);
+			});
+
+			it("keeps the total of angles that do not fill the circle, & reports the angles as they are laid out", () => {
+				const onBoundaryDrag = vi.fn();
+				const chart = createPolarChart(
+					[{ data: [40, 40, 40], angle: [100, 100, 100] }],
+					{ onBoundaryDrag },
+				);
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+				const angles = getSegmentAngles(chart);
+				expect(angles).toEqual([
+					expect.closeTo(110, 0),
+					expect.closeTo(90, 0),
+					expect.closeTo(100),
+				]);
+				expect(onBoundaryDrag.mock.lastCall![4]).toEqual([
+					expect.closeTo(angles[0]),
+					expect.closeTo(angles[1]),
+				]);
+			});
+
+			it("leaves the layout to Chart.js again once a data point is added after a boundary drag", () => {
+				const chart = createPolarChart();
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				chart.data.labels!.push(4);
+				chart.data.datasets[0].data.push(40);
+				chart.update();
+
+				expect(getSegmentAngles(chart)).toEqual([72, 72, 72, 72, 72]);
+
+				// the boundaries can be dragged again
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+				expect(getSegmentAngles(chart)).toEqual([
+					expect.closeTo(82, 0),
+					expect.closeTo(62, 0),
+					expect.closeTo(72),
+					expect.closeTo(72),
+					expect.closeTo(72),
+				]);
+			});
+
+			it("ignores a press on a chart without data", () => {
+				const chart = createPolarChart([{ data: [] }]);
+
+				fireEvent.mouseDown(chart.canvas, {
+					clientX: 200,
+					clientY: 100,
+					button: 0,
+					view: jsdom.window,
+				});
+				fireEvent.mouseUp(window, { button: 0, view: jsdom.window });
+
+				expect(
+					ChartJSDragDataPlugin.statesStore.get(chart.id)!.element,
+				).toBeFalsy();
+			});
+
+			it("drags the value of a segment along its centre line as laid out after a boundary drag, from anywhere inside it", () => {
+				const chart = createPolarChart([{ data: [40, 40, 40] }], { round: 0 });
+				const rScale = chart.scales.r as any;
+
+				// the first segment gets 220 degrees wide
+				dragBoundary(chart, { index: 1 }, Array(10).fill(10 * DEG));
+
+				const { endAngle } = getArc(chart, { datasetIndex: 0, index: 0 });
+				/** the position at the distance of `value` from the center, 20 degrees before the end of the segment */
+				const position = (value: number) => {
+					const distance = rScale.getDistanceFromCenterForValue(value),
+						angle = endAngle - 20 * DEG;
+
+					return {
+						x: rScale.xCenter + distance * Math.cos(angle),
+						y: rScale.yCenter + distance * Math.sin(angle),
+					};
+				};
+
+				dragBetweenPixels(chart, position(10), position(24));
+
+				expect(chart.data.datasets[0].data).toEqual([24, 40, 40]);
+			});
+
+			it("does not drag boundaries unless polarArea.dragBoundaries is true, also not when it is set in the defaults", () => {
+				Chart.defaults.plugins.dragData = {
+					polarArea: { dragBoundaries: true },
+				} as any;
+
+				try {
+					// lodash's merge skips `undefined`, so the option is removed after the chart's options were merged
+					const chart = createPolarChart(undefined, { polarArea: {} });
+					delete (chart.config.options!.plugins!.dragData as any).polarArea
+						.dragBoundaries;
+					chart.update();
+
+					dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+					expect(getSegmentAngles(chart)).toEqual([90, 90, 90, 90]);
+				} finally {
+					delete Chart.defaults.plugins.dragData;
+				}
+			});
+
+			it("drags the value of a segment grabbed in its middle, even if it is narrow", () => {
+				const data = Array.from({ length: 36 }, () => 20);
+				const chart = createPolarChart([{ data }]);
+				const segment = getArc(chart, { datasetIndex: 0, index: 3 });
+				const angle = (segment.startAngle + segment.endAngle) / 2,
+					rScale = chart.scales.r as any;
+
+				dragBetweenPixels(
+					chart,
+					{
+						x: segment.x + 0.8 * segment.outerRadius * Math.cos(angle),
+						y: segment.y + 0.8 * segment.outerRadius * Math.sin(angle),
+					},
+					{
+						x:
+							segment.x +
+							rScale.getDistanceFromCenterForValue(35) * Math.cos(angle),
+						y:
+							segment.y +
+							rScale.getDistanceFromCenterForValue(35) * Math.sin(angle),
+					},
+				);
+
+				expect(chart.data.datasets[0].data[3]).toBeCloseTo(35, DRAG_PRECISION);
+				expect(getSegmentAngles(chart)[3]).toBeCloseTo(10);
+			});
+
+			it("keeps the layout gap-free when segments are hidden & shown again after a boundary drag", () => {
+				const chart = createPolarChart();
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				const anglesAfterDrag = getSegmentAngles(chart);
+
+				chart.toggleDataVisibility(2);
+				chart.update();
+
+				const visibleAngles = getSegmentAngles(chart);
+				expect(visibleAngles[2]).toBe(0);
+				expect(visibleAngles.reduce((sum, angle) => sum + angle)).toBeCloseTo(
+					360,
+				);
+				// the visible segments keep their proportions
+				expect(visibleAngles[0] / visibleAngles[1]).toBeCloseTo(
+					anglesAfterDrag[0] / anglesAfterDrag[1],
+				);
+
+				// dragging the boundary between the segments around the hidden one
+				dragBoundary(chart, { index: 3 }, [-10 * DEG]);
+				expect(getSegmentAngles(chart)[1]).toBeCloseTo(
+					visibleAngles[1] - 10,
+					0,
+				);
+
+				chart.toggleDataVisibility(2);
+				chart.update();
+
+				expect(
+					getSegmentAngles(chart).reduce((sum, angle) => sum + angle),
+				).toBeCloseTo(360);
+				expect(getSegmentAngles(chart)[2]).toBeCloseTo(anglesAfterDrag[2]);
+			});
+
+			it("stops dragging boundaries when dragging is disabled at runtime, until it is enabled again", () => {
+				const chart = createPolarChart();
+				const dragData = chart.options.plugins!.dragData;
+
+				chart.options.plugins!.dragData = false;
+				chart.update();
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				expect(getSegmentAngles(chart)).toEqual([90, 90, 90, 90]);
+
+				chart.options.plugins!.dragData = dragData;
+				chart.update();
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				expect(getSegmentAngles(chart)[0]).toBeCloseTo(100, 0);
+			});
+
+			it("aborts the boundary drag in progress when dragging gets disabled from onBoundaryDrag", () => {
+				const onBoundaryDragEnd = vi.fn();
+				const chart = createPolarChart(undefined, {
+					onBoundaryDrag: () => {
+						chart.options.plugins!.dragData = false;
+						chart.update();
+					},
+					onBoundaryDragEnd,
+				});
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG, 10 * DEG]);
+
+				const state = ChartJSDragDataPlugin.statesStore.get(chart.id)!;
+				expect(state.isDragging).toBe(false);
+				expect(state.boundaryDrag).toBeUndefined();
+				expect(state.element).toBeNull();
+				expect(onBoundaryDragEnd).not.toHaveBeenCalled();
+				// the angles of the move that disabled dragging are discarded
+				expect(getSegmentAngles(chart)).toEqual([90, 90, 90, 90]);
+				expect(
+					chart.data.datasets.map((dataset) => (dataset as any).angle),
+				).toEqual([undefined]);
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+			});
+
+			it("leaves the tooltip animation as it is", () => {
+				const chart = createPolarChart();
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+
+				expect(getSegmentAngles(chart)[0]).toBeCloseTo(100, 0);
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+			});
+
+			it("hides gestures that grab a boundary from other listeners & passes the other ones through", () => {
+				let cancelled = false;
+				const chart = createPolarChart(undefined, {
+					onBoundaryDragStart: () => !cancelled,
+				});
+				const onMouseDown = vi.fn();
+				chart.canvas.addEventListener("mousedown", onMouseDown);
+
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				expect(onMouseDown).not.toHaveBeenCalled();
+
+				// a boundary drag cancelled by onBoundaryDragStart: it does not drag the value of the segment either
+				cancelled = true;
+				dragBoundary(chart, { index: 1 }, [10 * DEG]);
+				expect(onMouseDown).toHaveBeenCalledTimes(1);
+				expect(chart.data.datasets[0].data).toEqual([40, 40, 40, 40]);
+
+				// neither a boundary nor a segment: a corner of the canvas
+				dragBetweenPixels(chart, { x: 1, y: 1 }, { x: 20, y: 20 });
+				expect(onMouseDown).toHaveBeenCalledTimes(2);
+				expect(getSegmentAngles(chart)[0]).toBeCloseTo(100, 0);
+			});
+
+			describe("tooltip", () => {
+				/**
+				 * Hovers the second segment next to its start, so that Chart.js shows its tooltip, drags that boundary
+				 * & returns the number of segments that the tooltip showed at each call of onBoundaryDrag.
+				 */
+				async function dragHoveredBoundary(showTooltip?: boolean) {
+					const shownDuringDrag: number[] = [];
+					const chart = createPolarChart(undefined, {
+						showTooltip,
+						onBoundaryDrag: () => {
+							shownDuringDrag.push(chart.tooltip!.getActiveElements().length);
+						},
+					});
+					const { x, y, startAngle, outerRadius } = getArc(chart, {
+						datasetIndex: 0,
+						index: 1,
+					});
+
+					// Chart.js handles the events of the canvas in the next animation frame
+					fireEvent.mouseMove(chart.canvas, {
+						clientX: x + (outerRadius / 2) * Math.cos(startAngle + 1 * DEG),
+						clientY: y + (outerRadius / 2) * Math.sin(startAngle + 1 * DEG),
+						bubbles: true,
+					});
+					await vi.waitFor(() =>
+						expect(chart.tooltip!.getActiveElements()).toHaveLength(1),
+					);
+
+					dragBoundary(
+						chart,
+						{ index: 1 },
+						[3 * DEG, 3 * DEG, 3 * DEG],
+						1 * DEG,
+					);
+
+					return { chart, shownDuringDrag };
+				}
+
+				it("keeps the tooltip on the segment it is on by default", async () => {
+					const { chart, shownDuringDrag } = await dragHoveredBoundary();
+
+					expect(shownDuringDrag).toEqual([1, 1, 1]);
+					expect(chart.tooltip!.getActiveElements()[0].index).toBe(1);
+				});
+
+				it("hides the tooltip from the first move of a boundary drag until its end with showTooltip: false", async () => {
+					const { chart, shownDuringDrag } = await dragHoveredBoundary(false);
 
 					expect(shownDuringDrag).toEqual([1, 0, 0]);
 					expect(chart.tooltip!.opacity).toBe(0);

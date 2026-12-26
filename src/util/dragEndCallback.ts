@@ -40,6 +40,19 @@ export function dragEndCallback<TType extends ChartType>(
 		return;
 	}
 
+	if (state.boundaryDrag) {
+		const { datasetIndex, leftIndex, rightIndex, angles } = state.boundaryDrag;
+		state.boundaryDrag = undefined;
+
+		return (
+			chartInstance.options?.plugins
+				?.dragData as OptionalPluginConfiguration<TType>
+		)?.onBoundaryDragEnd?.(event, datasetIndex, leftIndex, rightIndex, [
+			angles[leftIndex],
+			angles[rightIndex],
+		]);
+	}
+
 	const datasetIndex = state.element.datasetIndex;
 	const index = state.element.index;
 	const value = applyMagnet(chartInstance, datasetIndex, index);
