@@ -11,7 +11,8 @@ export default defineConfig({
 		coverage: {
 			provider: "istanbul",
 			include: ["src/**/*.ts"],
-			reporter: ["lcov"],
+			// "text-summary" is printed to the console
+			reporter: ["lcov", "text-summary"],
 		},
 		projects: [
 			{

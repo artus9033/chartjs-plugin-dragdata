@@ -141,22 +141,15 @@ unit.whitelistedTestedChartTypes = loadWhitelistFromConfig(
 
 /** Integration config - start */
 
-export type Integration = "react" | "vue";
+export type Integration = "chartjs" | "react" | "vue";
 
 export type IntegrationConfig = {
-	testedAxes: AxisSpec[];
 	whitelistedIntegrations: Whitelist<Integration> | undefined;
 };
 
 let integration: IntegrationConfig = {
-	testedAxes: ALL_AXES_SPECS,
 	whitelistedIntegrations: undefined,
 };
-
-integration.testedAxes = loadCustomizableListingFromConfig(
-	"integration.testedAxes",
-	integration.testedAxes,
-);
 
 integration.whitelistedIntegrations = loadWhitelistFromConfig(
 	"integration.whitelistedIntegrations",

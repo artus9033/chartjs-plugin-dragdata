@@ -53,10 +53,27 @@ import { setupChartInstance } from "./__utils__/utils";
 					dataPointBeforeMutation,
 				);
 
-				expect(result).toBe(magnetFunction());
-
+				expect(result).toBe(99.234);
+				// the snapped value is written back into the dataset & the chart is re-rendered
+				expect(chartInstance.data.datasets[0].data[1]).toBe(99.234);
 				expect(chartUpdateSpy).toHaveBeenCalledExactlyOnceWith("none");
 			});
+
+			// BUG: a magnet without a `to` function (possible in plain JS) makes applyMagnet return null,
+			// so onDragEnd receives null instead of the dragged value
+			it.fails(
+				"should return the unchanged data point if magnet has no `to` function",
+				() => {
+					(chartInstance.config.options!.plugins!
+						.dragData as OptionalPluginConfiguration<
+						typeof chartType
+					>)!.magnet = {} as any;
+
+					const result = applyMagnet(chartInstance, 0, 1);
+
+					expect(result).toBe(chartInstance.data.datasets[0].data[1]);
+				},
+			);
 		});
 	}
 });
