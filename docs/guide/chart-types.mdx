@@ -4,21 +4,23 @@ description: What a drag changes on each chart type, and what each type needs to
 
 # Chart types
 
-| Chart                                                   | A drag changes                                                       |
-| ------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Line](/demos/#line-linear), [scatter](/demos/#scatter) | `y`, and `x` with `dragX: true`                                      |
-| [Bubble](/demos/#bubble)                                | `y`, and `x` with `dragX: true`; never the radius                    |
-| [Bar](/demos/#bar)                                      | the value of the bar: its end follows the cursor                     |
-| [Horizontal bar](/demos/#bar-horizontal)                | the same; needs `dragX: true`                                        |
-| [Stacked bar](/demos/#bar-stacked)                      | the value of one segment, by the distance the cursor moves           |
-| [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor when the drag starts |
-| [Radar](/demos/#radar)                                  | the value, along the axis of the point                               |
-| [Polar area](/demos/#polar)                             | the value, along the centre line of the segment                      |
-| Pie, doughnut                                           | nothing: they are not supported                                      |
+| Chart                                                   | A drag changes                                                                                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [Line](/demos/#line-linear), [scatter](/demos/#scatter) | `y`, and `x` with `dragX: true`                                                                                                      |
+| [Bubble](/demos/#bubble)                                | `y`, and `x` with `dragX: true`; never the radius                                                                                    |
+| [Bar](/demos/#bar)                                      | the value of the bar: its end follows the cursor                                                                                     |
+| [Horizontal bar](/demos/#bar-horizontal)                | the same; needs `dragX: true`                                                                                                        |
+| [Stacked bar](/demos/#bar-stacked)                      | the value of one segment, by the distance the cursor moves                                                                           |
+| [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor when the drag starts; the whole bar with [`floatingBarMode: "move"`](#floating-bars) |
+| [Radar](/demos/#radar)                                  | the value, along the axis of the point                                                                                               |
+| [Polar area](/demos/#polar)                             | the value, along the centre line of the segment                                                                                      |
+| Pie, doughnut                                           | nothing: they are not supported                                                                                                      |
+
+In a chart that mixes dataset types, a data point is dragged as the type of its dataset.
 
 ## Bar charts
 
-Horizontal bars (`indexAxis: "y"`) have their values on the x-axis, so they need `dragX: true`:
+Horizontal bars (`indexAxis: "y"`, of the chart or of the dataset) have their values on the x-axis, so they need `dragX: true`:
 
 <Demo id="bar-horizontal">
 ```ts file="<root>/demos/bar-horizontal.ts"
@@ -27,11 +29,30 @@ Horizontal bars (`indexAxis: "y"`) have their values on the x-axis, so they need
 
 Bars count as stacked when the x-axis of the dataset has `stacked: true`. A segment does not jump to the cursor: it grows or shrinks by the distance the cursor moves.
 
-A floating bar is a `[start, end]` array, and a drag moves one of its two ends: the one closer to the cursor when the drag starts. It stays the dragged end until the drag ends, even if it is dragged past the other end. Whether a chart has floating bars is decided by the first data point of its first dataset, so floating and regular bars cannot be mixed in a chart.
+### Floating bars
+
+A data point that is a `[start, end]` array is a floating bar. Floating and regular bars can be mixed in a chart. Like every bar, a floating bar is dragged along its value axis only: if dragging along that axis is disabled, it cannot be grabbed.
+
+By default (`floatingBarMode: "resize"`), a drag moves one of the two ends of the bar: the one closer to the cursor when the drag starts. It stays the dragged end until the drag ends, even if it is dragged past the other end.
+
+With `floatingBarMode: "move"`, a drag moves the whole bar by the distance the cursor moves, and the bar keeps its length:
+
+<Demo id="bar-floating-move">
+```ts file="<root>/demos/bar-floating-move.ts"
+```
+</Demo>
+
+- [`round`](./rounding-and-snapping#rounding) rounds the distance, not the two ends: with `round: 0`, a bar from 1.5 to 4.5 moves in steps of 1 and stays 3 long.
+- The bar stops when one of its ends reaches the `min` or `max` of the axis. An end that is beyond it already cannot move further out.
+- The [magnet](./rounding-and-snapping#magnet) and the [callbacks](./callbacks) receive the whole `[start, end]` array. The distance is always measured from the bar as it was when the drag started, not from a value that the magnet or [`onDrag`](./callbacks#replacing-the-value) stored on the previous move.
+
+In both modes, further elements of the array are kept.
+
+Where the value axis is stacked, Chart.js draws a floating bar on top of the bars below it, shifted by their values. `"move"` works there as well, as it only uses distances. `"resize"` sets the dragged end to the value under the cursor, which is not the value of that end, so the end jumps: use `"move"` on stacked axes.
 
 ## Time axes
 
-Along a time axis the dragged value is stored as a timestamp in milliseconds, even if the data point was a date string or a `Date`. The [Gantt demo](/demos/#gantt) drags floating bars along a time axis. Give their ends as timestamps or `Date`s: of a bar given as date strings, only the end can be dragged.
+Along a time axis the dragged value is stored as a timestamp in milliseconds, even if the data point was a date string or a `Date`. A floating bar that is resized keeps its other end as it was; one that is moved gets both ends as timestamps. The [Gantt demo](/demos/#gantt) drags floating bars along a time axis.
 
 ## Radar and polar area charts
 

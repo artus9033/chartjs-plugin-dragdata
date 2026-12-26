@@ -24,6 +24,8 @@ export default defineConfig({
 				test: {
 					name: "integration",
 					include: ["tests/integration/**/*.spec.{ts,tsx}"],
+					// bundled by Vite, so that its import of Chart.js also resolves to the CommonJS build of Chart.js 3
+					server: { deps: { inline: ["chartjs-adapter-date-fns"] } },
 				},
 			},
 		],

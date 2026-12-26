@@ -163,7 +163,12 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 						chartInstance.getDatasetMeta.bind(chartInstance);
 					chartInstance.getDatasetMeta = (datasetIndex) => ({
 						...origGetDatasetMeta(datasetIndex),
-						// mock the IDs for axes
+						// what Chart.js resolves in an update, which this chart never gets: the type, the value axis
+						// & the IDs of the axes of the dataset
+						type: chartType,
+						vScale: {
+							axis: chartInstance.config.options!.indexAxis === "y" ? "x" : "y",
+						} as any,
 						xAxisID,
 						yAxisID,
 					});
@@ -171,11 +176,13 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					// virtual pixel-to-value calculations
 					chartInstance.scales[xAxisID] = {
 						getValueForPixel: vi.fn((pixel) => pixel / PX_TO_VALUE_X_DIVISOR),
+						parse: Number,
 						min: 0,
 						max: 100,
 					} as any;
 					chartInstance.scales[yAxisID] = {
 						getValueForPixel: vi.fn((pixel) => pixel / PX_TO_VALUE_Y_DIVISOR),
+						parse: Number,
 						min: 0,
 						max: 50,
 					} as any;
@@ -462,8 +469,8 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					});
 				});
 
-				// BUG: floating bars ignore yAxisDraggingDisabled - one of the bar's edges always follows the cursor
-				(isFloatingBar ? it.fails : it)(
+				// a floating bar whose value axis is disabled is not grabbed in the first place (see dragStartCallback)
+				(isFloatingBar ? it.skip : it)(
 					"should not drag y-axis if y-axis dragging is disabled",
 					() => {
 						// move the cursor on both axes away from the data point, so that an unwanted y change would be detected
@@ -508,4 +515,250 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 			});
 		}
 	}
+});
+
+(isTestsConfigWhitelistItemAllowed(
+	"unit",
+	"whitelistedTestCategories",
+	"calcCartesian",
+)
+	? describe
+	: describe.skip)("calcCartesian with floating bars", () => {
+	/** both mocked scales translate a pixel to its value as `pixel / PX_PER_VALUE` */
+	const PX_PER_VALUE = 10;
+
+	/**
+	 * Sets up a bar chart with a single floating bar `bar` on scales spanning [0, 50] & grabs the bar at `grabValue`
+	 * (on its value axis); returns a function computing the bar's new value after moving the cursor to `value`.
+	 */
+	function grabFloatingBar({
+		bar,
+		grabValue,
+		dragData = {},
+		indexAxis = "x",
+		valueScaleMax = 50,
+	}: {
+		bar: unknown[];
+		grabValue: number;
+		dragData?: object;
+		indexAxis?: "x" | "y";
+		valueScaleMax?: number;
+	}) {
+		const chartInstance = setupChartInstance(
+			"bar",
+			{ indexAxis, plugins: { dragData: { dragX: true, ...dragData } } },
+			{ chartData: { labels: ["a"], datasets: [{ data: [bar] }] } as any },
+		);
+		chartInstance.getElementsAtEventForMode = () => [
+			{ datasetIndex: 0, index: 0, element: {} as any },
+		];
+		const origGetDatasetMeta = chartInstance.getDatasetMeta.bind(chartInstance);
+		chartInstance.getDatasetMeta = (datasetIndex) => ({
+			...origGetDatasetMeta(datasetIndex),
+			type: "bar",
+			vScale: { axis: indexAxis === "y" ? "x" : "y" } as any,
+			xAxisID,
+			yAxisID,
+		});
+		for (const axisID of [xAxisID, yAxisID]) {
+			chartInstance.scales[axisID] = {
+				getValueForPixel: (pixel: number) => pixel / PX_PER_VALUE,
+				// mimics a time scale, which parses dates to timestamps
+				parse: (value: unknown) =>
+					value instanceof Date ? value.getTime() : Number(value),
+				min: 0,
+				max: (indexAxis === "y") === (axisID === xAxisID) ? valueScaleMax : 50,
+			} as any;
+		}
+		const eventAt = (value: number) =>
+			({
+				clientX: value * PX_PER_VALUE,
+				clientY: value * PX_PER_VALUE,
+				type: "mousedown",
+			}) as any;
+
+		dragStartCallback(eventAt(grabValue), chartInstance);
+
+		return (value: number) =>
+			calcCartesian(
+				eventAt(value),
+				chartInstance,
+				chartInstance.data.datasets[0].data[0]!,
+				DEFAULT_DRAGGING_CONFIGURATION,
+			);
+	}
+
+	describe("floatingBarMode: 'resize' (default)", () => {
+		it("moves only the end of the bar that was closer to the cursor when the bar was grabbed", () => {
+			const moveTo = grabFloatingBar({ bar: [5, 12], grabValue: 11 });
+
+			expect(moveTo(15)).toStrictEqual([5, 15]);
+			// the same end is dragged, even when the cursor is closer to the other one
+			expect(moveTo(6)).toStrictEqual([5, 6]);
+		});
+
+		it("rounds the dragged end with the per-axis `round` of the value axis", () => {
+			const moveTo = grabFloatingBar({
+				bar: [5, 12],
+				grabValue: 11,
+				dragData: { round: { x: 0, y: 1 } },
+			});
+
+			expect(moveTo(15.26)).toStrictEqual([5, 15.3]);
+		});
+
+		it("keeps extra elements of the data point", () => {
+			const moveTo = grabFloatingBar({
+				bar: [5, 12, { id: 7 }],
+				grabValue: 11,
+			});
+
+			expect(moveTo(15)).toStrictEqual([5, 15, { id: 7 }]);
+		});
+	});
+
+	describe("floatingBarMode: 'move'", () => {
+		const dragData = { floatingBarMode: "move" };
+
+		it("moves the whole bar by the distance the cursor travelled, preserving its size", () => {
+			const moveTo = grabFloatingBar({ bar: [5, 12], grabValue: 10, dragData });
+
+			expect(moveTo(15)).toStrictEqual([10, 17]);
+			expect(moveTo(7)).toStrictEqual([2, 9]);
+		});
+
+		it("moves a horizontal bar (indexAxis: 'y') along the x-axis", () => {
+			const moveTo = grabFloatingBar({
+				bar: [5, 12],
+				grabValue: 10,
+				dragData,
+				indexAxis: "y",
+			});
+
+			expect(moveTo(15)).toStrictEqual([10, 17]);
+		});
+
+		it("moves a bar whose start is greater than its end, keeping the order", () => {
+			const moveTo = grabFloatingBar({ bar: [12, 5], grabValue: 10, dragData });
+
+			expect(moveTo(15)).toStrictEqual([17, 10]);
+			// clamped to the scale's bounds by the bar's lower & upper ends
+			expect(moveTo(100)).toStrictEqual([50, 43]);
+			expect(moveTo(-100)).toStrictEqual([7, 0]);
+		});
+
+		it("stops the bar at the scale's bounds, preserving its size", () => {
+			const moveTo = grabFloatingBar({ bar: [5, 12], grabValue: 10, dragData });
+
+			expect(moveTo(100)).toStrictEqual([43, 50]);
+			expect(moveTo(-100)).toStrictEqual([0, 7]);
+		});
+
+		it("moves a bar that is partly outside the scale's bounds only towards them, without a jump", () => {
+			const moveBelow = grabFloatingBar({
+				bar: [-5, 10],
+				grabValue: 5,
+				dragData,
+			});
+			const moveAbove = grabFloatingBar({
+				bar: [10, 60],
+				grabValue: 30,
+				dragData,
+			});
+			const moveBoth = grabFloatingBar({
+				bar: [-5, 60],
+				grabValue: 30,
+				dragData,
+			});
+
+			expect(moveBelow(4)).toStrictEqual([-5, 10]);
+			expect(moveBelow(6)).toStrictEqual([-4, 11]);
+			expect(moveAbove(31)).toStrictEqual([10, 60]);
+			expect(moveAbove(29)).toStrictEqual([9, 59]);
+			expect(moveBoth(31)).toStrictEqual([-5, 60]);
+			expect(moveBoth(29)).toStrictEqual([-5, 60]);
+		});
+
+		it("adds the rounded distance without floating-point noise", () => {
+			const moveTo = grabFloatingBar({
+				bar: [1.1, 4.4],
+				grabValue: 2,
+				dragData: { ...dragData, round: 1 },
+			});
+
+			expect(moveTo(2.1)).toStrictEqual([1.2, 4.5]);
+			expect(moveTo(2.7)).toStrictEqual([1.8, 5.1]);
+		});
+
+		it("keeps extra elements of the data point", () => {
+			const moveTo = grabFloatingBar({
+				bar: [5, 12, { id: 7 }],
+				grabValue: 10,
+				dragData,
+			});
+
+			expect(moveTo(15)).toStrictEqual([10, 17, { id: 7 }]);
+		});
+
+		it("parses the bar's values with the value scale (e.g. dates of a time scale)", () => {
+			const moveTo = grabFloatingBar({
+				bar: [new Date(5), new Date(12)],
+				grabValue: 10,
+				dragData,
+			});
+
+			expect(moveTo(15)).toStrictEqual([10, 17]);
+		});
+
+		it("rounds the distance (not each end), so that the size is preserved & small moves do not make the bar jump", () => {
+			const moveTo = grabFloatingBar({
+				bar: [0, 1.5],
+				grabValue: 0.7,
+				dragData: { ...dragData, round: 0 },
+			});
+
+			expect(moveTo(0.8)).toStrictEqual([0, 1.5]);
+			expect(moveTo(2.4)).toStrictEqual([2, 3.5]);
+		});
+
+		it.each([
+			// [indexAxis, round]: the value axis gets 0 decimal places, the other one is not rounded
+			["x", { y: 0 }],
+			["y", { x: 0 }],
+		] as const)(
+			"rounds the distance with the per-axis `round` of the value axis (indexAxis: %s)",
+			(indexAxis, round) => {
+				const moveTo = grabFloatingBar({
+					bar: [0, 1.5],
+					grabValue: 0.7,
+					dragData: { ...dragData, round },
+					indexAxis,
+				});
+
+				expect(moveTo(2.4)).toStrictEqual([2, 3.5]);
+			},
+		);
+
+		it("does not round the distance when the per-axis `round` leaves the value axis out", () => {
+			const moveTo = grabFloatingBar({
+				bar: [0, 1.5],
+				grabValue: 0.5,
+				dragData: { ...dragData, round: { x: 0 } },
+			});
+
+			expect(moveTo(2.8)).toStrictEqual([2.3, 3.8]);
+		});
+
+		it("keeps a rounded bar within the scale's bounds", () => {
+			const moveTo = grabFloatingBar({
+				bar: [9.5, 28.5],
+				grabValue: 20,
+				dragData: { ...dragData, round: 0 },
+				valueScaleMax: 28.5,
+			});
+
+			expect(moveTo(21)).toStrictEqual([9.5, 28.5]);
+			expect(moveTo(15)).toStrictEqual([4.5, 23.5]);
+		});
+	});
 });

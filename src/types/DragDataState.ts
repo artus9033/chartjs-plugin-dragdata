@@ -11,11 +11,18 @@ export type DragDataState = {
 	yAxisID: string;
 	xAxisID: string;
 	rAxisID: string;
+	/** the type of the dragged dataset, which in a mixed chart is not that of the chart */
 	type: ChartType | undefined;
+	/** the axis of the values of the dragged dataset: `x` for horizontal bars (`indexAxis: "y"`) */
+	valueAxis?: string;
 	stacked: CartesianScaleOptions["stacked"];
 	floatingBar: boolean;
-	/** the index of the dragged end of a floating bar, decided at drag start */
+	/** for floating bars: the index of the dragged end in "resize" mode, decided at drag start */
 	floatingBarEnd?: 0 | 1;
+	/** for floating bars: the (parsed) `[start, end]` values of the bar when the drag started */
+	floatingBarInitInterval?: [number, number];
+	/** for floating bars: the value on the value axis under the cursor when the drag started */
+	floatingBarGrabValue?: number;
 	initValue: number;
 	curDatasetIndex: number | undefined;
 	curIndex: number | undefined;

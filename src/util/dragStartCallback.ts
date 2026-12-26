@@ -1,8 +1,4 @@
-import type {
-	CartesianScaleOptions,
-	ChartConfiguration,
-	ChartType,
-} from "chart.js";
+import type { CartesianScaleOptions, ChartType } from "chart.js";
 import type { Chart } from "chart.js";
 
 import ChartJSDragDataPlugin from "../plugin";
@@ -13,6 +9,7 @@ import type {
 } from "../types";
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
+import { getCursorPosition } from "./getCursorPosition";
 
 /** @internal */
 export function dragStartCallback<TType extends ChartType>(
@@ -53,14 +50,13 @@ export function dragStartCallback<TType extends ChartType>(
 		let datasetIndex = state.element.datasetIndex;
 		let index = state.element.index;
 
-		// note: type may be absent if config is ChartConfigurationCustomTypesPerDataset, in which case we pull this value from the dataset
-		state.type =
-			(chartInstance.config as ChartConfiguration<TType>).type ??
-			chartInstance.data.datasets[datasetIndex].type ??
-			undefined;
-
 		const dataset = chartInstance.data.datasets[datasetIndex];
 		const datasetMeta = chartInstance.getDatasetMeta(datasetIndex);
+		// as resolved by Chart.js, for the dataset: its type & index axis may differ from those of the chart
+		state.type = datasetMeta.type as ChartType;
+		state.valueAxis = datasetMeta.vScale?.axis;
+		const isBar = state.type === "bar",
+			isHorizontal = state.valueAxis === "x";
 		let curValue = dataset.data[index];
 		// get the id of the datasets scale
 		state.xAxisID = datasetMeta.xAxisID!;
@@ -86,8 +82,8 @@ export function dragStartCallback<TType extends ChartType>(
 			(state.type === "radar" || state.type === "polarArea"
 				? yAxisDraggingDisabled
 				: // so are bars: their value axis is the x-axis if they are horizontal
-					datasetMeta.type === "bar"
-					? chartInstance.config.options?.indexAxis === "y"
+					isBar
+					? isHorizontal
 						? xAxisDraggingDisabled
 						: yAxisDraggingDisabled
 					: // dragging disabled on all scales
@@ -98,33 +94,48 @@ export function dragStartCallback<TType extends ChartType>(
 			return;
 		}
 
-		if (state.type === "bar") {
-			// note: stacked may be missing in RadialLinearScaleOptions
-			state.stacked =
-				(
+		// both are set for every drag, so that they do not outlive the drag of a bar
+		// note: stacked may be missing in RadialLinearScaleOptions
+		state.stacked = isBar
+			? (
 					chartInstance.config.options?.scales?.[
 						state.xAxisID
 					] as CartesianScaleOptions
-				)?.stacked ?? undefined;
+				)?.stacked
+			: undefined;
+		// a data point of a bar that is an array of (at least) 2 values is a floating bar
+		state.floatingBar =
+			isBar && Array.isArray(curValue) && curValue.length >= 2;
 
-			// if a bar has a data point that is an array of length 2, it's a floating bar
-			const samplePoint = chartInstance.data.datasets[0].data[0];
-			state.floatingBar =
-				samplePoint !== null &&
-				Array.isArray(samplePoint) &&
-				samplePoint.length >= 2;
-			// the dragged end of a floating bar is decided by calcCartesian below
-			state.floatingBarEnd = undefined;
+		if (isBar) {
+			if (state.floatingBar) {
+				// a floating bar is dragged along its value axis: x for horizontal bars, y for vertical ones
+				const valueScale =
+					chartInstance.scales[isHorizontal ? state.xAxisID : state.yAxisID];
+				const { x, y } = getCursorPosition(event, chartInstance, state);
+				const grabValue = valueScale.getValueForPixel(isHorizontal ? x : y)!;
+				// parse() converts e.g. the dates of a time scale to numbers
+				const [start, end] = (curValue as unknown[])
+					.slice(0, 2)
+					.map((value) => valueScale.parse(value, index) as number);
 
-			let dataPoint = chartInstance.data.datasets[datasetIndex].data[index]!;
-			let newPos = calcCartesian(
-				event,
-				chartInstance,
-				dataPoint,
-				draggingConfiguration,
-				state,
-			);
-			state.initValue = (newPos as number) - (curValue as number);
+				// "move" mode moves this interval by the distance of the cursor from where it grabbed the bar
+				state.floatingBarInitInterval = [start, end];
+				state.floatingBarGrabValue = grabValue;
+				// "resize" mode drags the end closer to the cursor; it is not re-evaluated during the drag, so that
+				// the ends cannot swap (e.g. when a magnet moves the dragged end)
+				state.floatingBarEnd =
+					Math.abs(grabValue - start) <= Math.abs(grabValue - end) ? 0 : 1;
+			} else {
+				let newPos = calcCartesian(
+					event,
+					chartInstance,
+					curValue!,
+					draggingConfiguration,
+					state,
+				);
+				state.initValue = (newPos as number) - (curValue as number);
+			}
 		}
 
 		if (probe) return;
