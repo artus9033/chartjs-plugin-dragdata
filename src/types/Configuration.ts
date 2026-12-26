@@ -25,7 +25,7 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	dragX?: boolean;
 
 	/**
-	 * Allows dragging along the y-axis.
+	 * Allows dragging along the y-axis. The values of radar, polar area, pie and doughnut charts follow it as well.
 	 *
 	 * @defaultValue `true`
 	 */
@@ -137,7 +137,7 @@ export type PerAxisRoundConfiguration = {
 	/** Decimal places of values along the x-axis. */
 	x?: number;
 
-	/** Decimal places of values along the y-axis. */
+	/** Decimal places of values along the y-axis, and of the values of pie and doughnut charts. */
 	y?: number;
 
 	/** Decimal places of the values of radar and polar area charts. */

@@ -9,6 +9,8 @@ export const UNIT_TEST_CHART_TYPES = [
 	"bubble",
 	"polarArea",
 	"radar",
+	"pie",
+	"doughnut",
 ] satisfies Array<ChartType>;
 
 export type TestChartTypes = ArrayItemType<typeof UNIT_TEST_CHART_TYPES>;

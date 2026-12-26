@@ -120,11 +120,11 @@ new Chart(canvas, {
 
 ## Range
 
-A value cannot be dragged out of the current range of its axis. Without `min` and `max`, that range follows the data: drag the highest point down, the axis shrinks, and the point cannot go back up. Set both bounds on every axis that points are dragged along, e.g. `scales: { y: { min: 0, max: 25 } }`.
+A value cannot be dragged out of the current range of its axis. Without `min` and `max`, that range follows the data: drag the highest point down, the axis shrinks, and the point cannot go back up. Set both bounds on every axis that points are dragged along, e.g. `scales: { y: { min: 0, max: 25 } }`. Pie and doughnut charts have no axis: their slices have [limits of their own](./chart-types#pie-and-doughnut-charts).
 
 ## Which point is dragged
 
-The plugin asks Chart.js which element is under the cursor, using the [`interaction`](https://www.chartjs.org/docs/latest/configuration/interactions.html) options of the chart, and drags the first one. The default is `{ mode: "nearest", intersect: true }`, so a drag has to start on a point or inside a bar. As in Chart.js, `intersect` stays `true` if your `interaction` does not set it.
+The plugin asks Chart.js which element is under the cursor, using the [`interaction`](https://www.chartjs.org/docs/latest/configuration/interactions.html) options of the chart, and drags the first one. The default is `{ mode: "nearest", intersect: true }`, so a drag has to start on a point or inside a bar, a segment or a slice. As in Chart.js, `intersect` stays `true` if your `interaction` does not set it.
 
 With `interaction: { mode: "nearest", intersect: false }`, a drag can start anywhere in the chart area.
 
