@@ -18,6 +18,35 @@ description: What a drag changes on each chart type, and what each type needs to
 
 In a chart that mixes dataset types, a data point is dragged as the type of its dataset.
 
+## Data point formats
+
+The data points of a dataset can have any of the [formats](https://www.chartjs.org/docs/latest/general/data-structures.html) of Chart.js:
+
+| Data point           | Example                                                    | A drag stores                                         |
+| -------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
+| Number               | `12`                                                       | the new number                                        |
+| `[start, end]` array | `[6, 18]`, a [floating bar](#floating-bars)                | a new array                                           |
+| `[x, y]` array       | `[1, 12]`, in a line, scatter or bubble chart              | a new array                                           |
+| Object               | `{ x: 1, y: 12 }`, `{ x: "Jan", y: [6, 18] }`, `{ r: 12 }` | a copy of the object with the dragged coordinates set |
+
+A dataset whose `data` is not an array but an object, such as `{ Jan: 10, Feb: 20 }`, cannot be dragged.
+
+The coordinates of an object are read and written under the keys that Chart.js uses: `x` and `y`, `r` in radar and polar area charts, or the keys of the [`parsing`](https://www.chartjs.org/docs/latest/general/data-structures.html#object-using-custom-properties) option:
+
+<Demo id="line-parsing">
+```ts file="<root>/demos/line-parsing.ts"
+```
+</Demo>
+
+- `parsing` is resolved as in Chart.js: the keys of a dataset replace those of the chart. `xAxisKey` and `yAxisKey` apply to line, bar, scatter and bubble charts, `key` to radar and polar area charts.
+- A key can be nested, such as `"stats.percentage"`. A dot that belongs to a property name is escaped, as in `"stats.value\\.max"`.
+- The other properties of the object are kept. The object is never replaced by a number, and a coordinate that it does not have is not added.
+- Of a bar, only the value is written. The key of its index axis, such as the `x` of `{ x: "Jan", y: 12 }`, stays as it is, whatever `dragX` and `dragY` are.
+- With `dragX: true`, a point on a category x-axis gets the index of the category under the cursor as its `x`, in place of a label.
+- The [callbacks](./callbacks#the-value) and [`magnet.to`](./rounding-and-snapping#magnet) receive the whole object.
+- `dragData` of a [data point](./configuration#levels) is read from the object itself, not from a nested key.
+- The `x` and `y` of a per-axis [`round`](./rounding-and-snapping#rounding) are directions, not keys.
+
 ## Bar charts
 
 Horizontal bars (`indexAxis: "y"`, of the chart or of the dataset) have their values on the x-axis, so they need `dragX: true`:

@@ -469,8 +469,8 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 					});
 				});
 
-				// a floating bar whose value axis is disabled is not grabbed in the first place (see dragStartCallback)
-				(isFloatingBar ? it.skip : it)(
+				// a bar whose value axis is disabled is not grabbed in the first place (see dragStartCallback)
+				(chartType === "bar" ? it.skip : it)(
 					"should not drag y-axis if y-axis dragging is disabled",
 					() => {
 						// move the cursor on both axes away from the data point, so that an unwanted y change would be detected
@@ -500,11 +500,8 @@ const FLOATING_BAR_DATA_POINTS: [number, number][] = [
 
 						assertPointsEqual({
 							expected: {
-								// x should be changed, except for vertical bars, which cannot be dragged along their category axis
-								x:
-									chartType === "bar"
-										? testDataPoint.x
-										: getEventX(event, eventType) / PX_TO_VALUE_X_DIVISOR,
+								// x should be changed
+								x: getEventX(event, eventType) / PX_TO_VALUE_X_DIVISOR,
 								y: testDataPoint.y, // y should be unchanged
 							},
 							actual: result as Point,

@@ -75,10 +75,10 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	 * Called on every move of a drag, with the new value.
 	 *
 	 * Return `false` to discard the new value. Return a data point of the same shape to store it instead of the
-	 * new value: a number for a number, an array of the same length for a floating bar, an object with `x` and `y`
-	 * for an object, which is merged into the data point. It is stored as it is, neither rounded nor limited to
-	 * the range of the axis, and the `magnet` is applied to it only when the drag ends. Any other return value
-	 * is ignored.
+	 * new value: a number for a number, an array of the same length for a floating bar, an object with the
+	 * coordinates of the data point under the same keys for an object, which is merged into the data point.
+	 * It is stored as it is, neither rounded nor limited to the range of the axis, and the `magnet` is applied
+	 * to it only when the drag ends. Any other return value is ignored.
 	 *
 	 * @example
 	 * onDrag: (event, datasetIndex, index, value) => {

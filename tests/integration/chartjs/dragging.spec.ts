@@ -2094,6 +2094,702 @@ const BAR_GRAB_INSET_PX = 3;
 			});
 		});
 
+		describe("object data points & the parsing option", () => {
+			it("writes the dragged coordinates under the parsing keys, preserving the other properties", () => {
+				const chart = createChart({
+					type: "line",
+					data: {
+						datasets: [
+							{
+								data: [
+									{ time: 10, percentage: 10, uuid: "a" },
+									{ time: 20, percentage: 20, uuid: "b" },
+								],
+							},
+						],
+					},
+					options: {
+						parsing: { xAxisKey: "time", yAxisKey: "percentage" },
+						scales: {
+							x: { type: "linear", min: 0, max: 50 },
+							y: { min: 0, max: 50 },
+						},
+						plugins: { dragData: { dragX: true } },
+					},
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					time: expect.closeTo(40, DRAG_PRECISION),
+					percentage: expect.closeTo(35, DRAG_PRECISION),
+					uuid: "b",
+				});
+				expect(chart.data.datasets[0].data[0]).toEqual({
+					time: 10,
+					percentage: 10,
+					uuid: "a",
+				});
+			});
+
+			it("passes the object data point to the callbacks & to magnet.to", () => {
+				const onDrag = vi.fn(),
+					onDragEnd = vi.fn(),
+					magnetTo = vi.fn((point: any) => ({
+						...point,
+						percentage: Math.round(point.percentage),
+					}));
+				const chart = createLineChart(
+					{ onDrag, onDragEnd, magnet: { to: magnetTo } },
+					{
+						data: [
+							{ time: 0, percentage: 10 },
+							{ time: 1, percentage: 20 },
+						],
+						parsing: { xAxisKey: "time", yAxisKey: "percentage" },
+					},
+				);
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+				const dragged = {
+					time: 1,
+					percentage: expect.closeTo(35, DRAG_PRECISION),
+				};
+				expect(onDrag).toHaveBeenLastCalledWith(
+					expect.anything(),
+					0,
+					1,
+					dragged,
+				);
+				expect(magnetTo).toHaveBeenCalledWith(dragged);
+				expect(onDragEnd).toHaveBeenCalledWith(
+					expect.anything(),
+					0,
+					1,
+					chart.data.datasets[0].data[1],
+				);
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					time: 1,
+					percentage: 35,
+				});
+			});
+
+			it("merges the dataset's parsing keys with the chart's ones (as chart.js does) & supports nested & escaped keys", () => {
+				const chart = createChart({
+					type: "line",
+					data: {
+						datasets: [
+							{
+								data: [
+									{ time: 10, stats: { "value.max": 10 } },
+									{ time: 20, stats: { "value.max": 20 } },
+								],
+								parsing: { yAxisKey: "stats.value\\.max" },
+							},
+						],
+					},
+					options: {
+						parsing: { xAxisKey: "time", yAxisKey: "percentage" },
+						scales: {
+							x: { type: "linear", min: 0, max: 50 },
+							y: { min: 0, max: 50 },
+						},
+						plugins: { dragData: { dragX: true } },
+					},
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40, y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					time: expect.closeTo(40, DRAG_PRECISION),
+					stats: { "value.max": expect.closeTo(35, DRAG_PRECISION) },
+				});
+			});
+
+			it("keeps arrays along a nested key path arrays", () => {
+				const chart = createLineChart(undefined, {
+					data: [
+						{ x: "a", vals: [0, 10] },
+						{ x: "b", vals: [0, 20] },
+					],
+					parsing: { yAxisKey: "vals.1" },
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({
+					x: "b",
+					vals: [0, expect.closeTo(35, DRAG_PRECISION)],
+				});
+			});
+
+			it("rounds each coordinate with the per-axis `round` of its axis, whatever its key", () => {
+				const chart = createChart({
+					type: "line",
+					data: {
+						datasets: [
+							{
+								data: [
+									{ time: 10, percentage: 10 },
+									{ time: 20, percentage: 20 },
+								],
+							},
+						],
+					},
+					options: {
+						parsing: { xAxisKey: "time", yAxisKey: "percentage" },
+						scales: {
+							x: { type: "linear", min: 0, max: 50 },
+							y: { min: 0, max: 50 },
+						},
+						plugins: { dragData: { dragX: true, round: { x: -1, y: 0 } } },
+					},
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 40.3, y: 35.3 });
+
+				const { time, percentage } = chart.data.datasets[0].data[1] as any;
+				// a negative number of decimal places does not round
+				expect(time).not.toBe(Math.round(time));
+				expect(time).toBeCloseTo(40.3, DRAG_PRECISION);
+				expect(percentage).toBe(35);
+			});
+
+			it.each([
+				["only y by default", {}, [20, 40]],
+				["x as well with dragX: true", { dragX: true }, [35, 40]],
+			])(
+				"drags an [x, y] array of a line chart, which stays an array: %s",
+				(_description, dragData, expected) => {
+					const chart = createChart<"line", unknown[]>({
+						type: "line",
+						data: {
+							datasets: [
+								{
+									data: [
+										[10, 10],
+										[20, 20],
+										[30, 30, "kept"],
+									],
+								},
+							],
+						},
+						options: {
+							scales: {
+								x: { type: "linear", min: 0, max: 50 },
+								y: { min: 0, max: 50 },
+							},
+							plugins: { dragData: { round: 0, ...dragData } },
+						},
+					});
+
+					dragDataPoint(chart, SECOND_POINT, { x: 35, y: 40 });
+					dragDataPoint(chart, { datasetIndex: 0, index: 2 }, { y: 5 });
+
+					expect(chart.data.datasets[0].data).toEqual([
+						[10, 10],
+						expected,
+						[30, 5, "kept"],
+					]);
+				},
+			);
+
+			it("does not drag a dataset whose data is an object", () => {
+				const onDragStart = vi.fn();
+				const data = { a: 10, b: 20, c: 30 };
+				const chart = createChart<"bar", any>({
+					type: "bar",
+					data: { datasets: [{ data }] },
+					options: {
+						scales: { y: { min: 0, max: 50 } },
+						plugins: { dragData: { onDragStart } },
+					},
+				});
+				const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				dragBetweenPixels(
+					chart,
+					{ x: topEdge.x, y: topEdge.y + BAR_GRAB_INSET_PX },
+					{ x: topEdge.x, y: chart.scales.y.getPixelForValue(40) },
+				);
+
+				expect(onDragStart).not.toHaveBeenCalled();
+				expect(chart.data.datasets[0].data).toEqual({ a: 10, b: 20, c: 30 });
+			});
+
+			it("drags the object points of a line dataset in a bar chart along both axes", () => {
+				const chart = createChart<any, unknown[]>({
+					type: "bar",
+					data: {
+						datasets: [
+							{
+								type: "line",
+								data: [
+									{ x: 10, y: 10 },
+									{ x: 20, y: 20 },
+								],
+							},
+							{ data: [{ x: 15, y: 5 }] },
+						],
+					},
+					options: {
+						scales: {
+							x: { type: "linear", min: 0, max: 50 },
+							y: { min: 0, max: 50 },
+						},
+						plugins: { dragData: { dragX: true, round: 0 } },
+					},
+				});
+
+				dragDataPoint(chart, SECOND_POINT, { x: 30, y: 40 });
+
+				expect(chart.data.datasets[0].data[1]).toEqual({ x: 30, y: 40 });
+			});
+
+			describe("bars", () => {
+				/** drags the end of the second bar of a horizontal bar chart to x = 35 */
+				function dragHorizontalBarEnd(chart: Chart<"bar", unknown[]>) {
+					const barEnd = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					dragBetweenPixels(
+						chart,
+						{ x: barEnd.x - BAR_GRAB_INSET_PX, y: barEnd.y },
+						{
+							x: chart.scales.x.getPixelForValue(35),
+							// also move across the categories, which must not change the index of the bar
+							y: barEnd.y - 100,
+						},
+					);
+				}
+
+				it.each([
+					["with dragY left enabled", {}],
+					["with dragY: false", { dragY: false }],
+				])(
+					"drags a horizontal bar (indexAxis: 'y') with custom keys along the x-axis only (%s)",
+					(_description, dragData) => {
+						const chart = createChart<"bar", unknown[]>({
+							type: "bar",
+							data: {
+								datasets: [
+									{
+										data: [
+											{ name: "a", amount: 10 },
+											{ name: "b", amount: 20 },
+										],
+									},
+								],
+							},
+							options: {
+								indexAxis: "y",
+								parsing: { xAxisKey: "amount", yAxisKey: "name" },
+								scales: { x: { min: 0, max: 50 } },
+								plugins: { dragData: { dragX: true, ...dragData } },
+							},
+						});
+
+						dragHorizontalBarEnd(chart);
+
+						expect(chart.data.datasets[0].data[1]).toEqual({
+							name: "b",
+							amount: expect.closeTo(35, DRAG_PRECISION),
+						});
+					},
+				);
+
+				it("does not write the index key of a horizontal { x, y } bar", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							datasets: [
+								{
+									data: [
+										{ x: 10, y: "a" },
+										{ x: 20, y: "b" },
+									],
+								},
+							],
+						},
+						options: {
+							indexAxis: "y",
+							scales: { x: { min: 0, max: 50 } },
+							plugins: { dragData: { dragX: true } },
+						},
+					});
+
+					dragHorizontalBarEnd(chart);
+
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						x: expect.closeTo(35, DRAG_PRECISION),
+						y: "b",
+					});
+				});
+
+				it("does not write the index key of a vertical { x, y } bar with dragX enabled", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							datasets: [
+								{
+									data: [
+										{ x: "a", y: 10 },
+										{ x: "b", y: 20 },
+									],
+								},
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData: { dragX: true } },
+						},
+					});
+					const top = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					dragBetweenPixels(
+						chart,
+						{ x: top.x, y: top.y + BAR_GRAB_INSET_PX },
+						{ x: top.x - 100, y: chart.scales.y.getPixelForValue(35) },
+					);
+
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						x: "b",
+						y: expect.closeTo(35, DRAG_PRECISION),
+					});
+				});
+
+				it("writes the value, not the index key, of a bar whose dataset sets indexAxis: 'y' itself", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							datasets: [
+								{
+									indexAxis: "y",
+									data: [
+										{ y: "a", x: 10 },
+										{ y: "b", x: 20 },
+									],
+								},
+							],
+						},
+						options: {
+							scales: {
+								x: { type: "linear", min: 0, max: 50 },
+								y: { type: "category" },
+							},
+							plugins: { dragData: { dragX: true } },
+						},
+					});
+
+					dragHorizontalBarEnd(chart);
+
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						y: "b",
+						x: expect.closeTo(35, DRAG_PRECISION),
+					});
+				});
+
+				it("does not write the index key of a bar dataset in a line chart with dragX enabled", () => {
+					const chart = createChart<any, unknown[]>({
+						type: "line",
+						data: {
+							datasets: [
+								{
+									type: "bar",
+									data: [
+										{ x: "a", y: 10 },
+										{ x: "b", y: 20 },
+									],
+								},
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData: { dragX: true } },
+						},
+					});
+					const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					dragBetweenPixels(
+						chart,
+						{ x: topEdge.x, y: topEdge.y + BAR_GRAB_INSET_PX },
+						{ x: topEdge.x - 100, y: chart.scales.y.getPixelForValue(35) },
+					);
+
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						x: "b",
+						y: expect.closeTo(35, DRAG_PRECISION),
+					});
+				});
+
+				/** a bar chart with the object floating bars [5, 10] & [10, 20] on a [0, 50] y-axis */
+				function createObjectFloatingBarChart(
+					dragData?: NonNullable<ChartOptions<"bar">["plugins"]>["dragData"],
+				) {
+					return createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							datasets: [
+								{
+									data: [
+										{ x: "a", y: [5, 10] },
+										{ x: "b", y: [10, 20], id: 7 },
+									],
+								},
+							],
+						},
+						options: {
+							scales: { y: { min: 0, max: 50 } },
+							plugins: { dragData },
+						},
+					});
+				}
+
+				it("drags the end of an object floating bar that is closer to the cursor", () => {
+					const chart = createObjectFloatingBarChart();
+					const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					dragBetweenPixels(
+						chart,
+						{ x: topEdge.x, y: topEdge.y + BAR_GRAB_INSET_PX },
+						{ x: topEdge.x, y: chart.scales.y.getPixelForValue(40) },
+					);
+
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						x: "b",
+						y: [10, expect.closeTo(40, DRAG_PRECISION)],
+						id: 7,
+					});
+				});
+
+				it.each([null, [1], [1, NaN], 15])(
+					"ignores an object returned by onDragEnd whose value is %j instead of a floating bar",
+					(y) => {
+						const chart = createObjectFloatingBarChart({
+							round: 0,
+							onDragEnd: (() => ({ x: "b", y })) as any,
+						});
+						const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+
+						dragBetweenPixels(
+							chart,
+							{ x: topEdge.x, y: topEdge.y + BAR_GRAB_INSET_PX },
+							{ x: topEdge.x, y: chart.scales.y.getPixelForValue(40) },
+						);
+
+						expect(chart.data.datasets[0].data[1]).toEqual({
+							x: "b",
+							y: [10, 40],
+							id: 7,
+						});
+					},
+				);
+
+				it("moves a whole object floating bar with floatingBarMode: 'move' & passes the object to the magnet", () => {
+					const magnetTo = vi.fn((point: any) => point);
+					const chart = createObjectFloatingBarChart({
+						floatingBarMode: "move",
+						round: 0,
+						magnet: { to: magnetTo },
+					});
+					const { x } = getDataPointPixelPosition(chart, SECOND_POINT);
+					const y = (value: number) => chart.scales.y.getPixelForValue(value);
+
+					// grab the bar in its middle & move the cursor by 10 units
+					dragBetweenPixels(chart, { x, y: y(15) }, { x, y: y(25) });
+
+					expect(magnetTo).toHaveBeenCalledExactlyOnceWith({
+						x: "b",
+						y: [20, 30],
+						id: 7,
+					});
+					expect(chart.data.datasets[0].data[1]).toEqual({
+						x: "b",
+						y: [20, 30],
+						id: 7,
+					});
+					// the object of the chart's data is replaced, not mutated
+					expect(chart.data.datasets[0].data[0]).toEqual({
+						x: "a",
+						y: [5, 10],
+					});
+				});
+
+				it("moves an object stacked bar segment by the distance the cursor moved", () => {
+					const chart = createChart<"bar", unknown[]>({
+						type: "bar",
+						data: {
+							datasets: [
+								{
+									data: [
+										{ label: "a", v: 10 },
+										{ label: "b", v: 10 },
+									],
+								},
+								{
+									data: [
+										{ label: "a", v: 5 },
+										{ label: "b", v: 5 },
+									],
+								},
+							],
+						},
+						options: {
+							parsing: { xAxisKey: "label", yAxisKey: "v" },
+							scales: {
+								x: { stacked: true },
+								y: { stacked: true, min: 0, max: 50 },
+							},
+						},
+					});
+					const top = getDataPointPixelPosition(chart, {
+						datasetIndex: 1,
+						index: 1,
+					});
+
+					dragBetweenPixels(
+						chart,
+						{ x: top.x, y: top.y + BAR_GRAB_INSET_PX },
+						{
+							x: top.x,
+							y: chart.scales.y.getPixelForValue(25) + BAR_GRAB_INSET_PX,
+						},
+					);
+
+					expect(chart.data.datasets[1].data[1]).toEqual({
+						label: "b",
+						v: expect.closeTo(15, DRAG_PRECISION),
+					});
+				});
+			});
+
+			it.each([
+				["radar", {}, "r"],
+				["polarArea", { key: "value" }, "value"],
+			] as const)(
+				"writes the dragged value of a %s chart's object data point under the parsing key",
+				(type, parsing, key) => {
+					const chart = createChart({
+						type,
+						data: {
+							labels: ["a", "b", "c", "d"],
+							datasets: [
+								{
+									data: [10, 20, 30, 40].map((value, index) => ({
+										[key]: value,
+										id: index,
+									})),
+									parsing,
+								},
+							],
+						},
+						options: { scales: { r: { min: 0, max: 50 } } },
+					} as any);
+					const rScale = chart.scales.r as any;
+					const point = { datasetIndex: 0, index: 0 };
+					const element = chart.getDatasetMeta(0).data[0] as any;
+					// the polar area segment is grabbed at its outer edge's middle
+					const start =
+						type === "radar"
+							? getDataPointPixelPosition(chart, point)
+							: element.getCenterPoint();
+					const angle = Math.atan2(
+						start.y - rScale.yCenter,
+						start.x - rScale.xCenter,
+					);
+					const distance = rScale.getDistanceFromCenterForValue(35);
+
+					dragBetweenPixels(chart, start, {
+						x: rScale.xCenter + Math.cos(angle) * distance,
+						y: rScale.yCenter + Math.sin(angle) * distance,
+					});
+
+					expect(chart.data.datasets[0].data[0]).toEqual({
+						[key]: expect.closeTo(35, DRAG_PRECISION),
+						id: 0,
+					});
+				},
+			);
+
+			describe("values returned by onDrag & onDragEnd", () => {
+				/** a line chart with the points { time, stats: { percentage }, uuid } */
+				function createNestedKeysChart(dragData: LineDragDataOptions) {
+					return createLineChart(dragData, {
+						data: [
+							{ time: 0, stats: { percentage: 10 }, uuid: "a" },
+							{ time: 1, stats: { percentage: 20 }, uuid: "b" },
+						],
+						parsing: { xAxisKey: "time", yAxisKey: "stats.percentage" },
+					});
+				}
+
+				it.each(["onDrag", "onDragEnd"] as const)(
+					"merges an object returned by %s that has the coordinates under the parsing keys",
+					(callback) => {
+						const chart = createNestedKeysChart({
+							[callback]: () => ({ time: 1, stats: { percentage: 12.5 } }),
+						});
+
+						dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+						expect(chart.data.datasets[0].data[1]).toEqual({
+							time: 1,
+							stats: { percentage: 12.5 },
+							uuid: "b",
+						});
+					},
+				);
+
+				it.each(["onDrag", "onDragEnd"] as const)(
+					"ignores an object returned by %s that has the coordinates under other keys",
+					(callback) => {
+						const chart = createNestedKeysChart({
+							round: 0,
+							[callback]: () => ({ x: 1, y: 12.5 }),
+						});
+
+						dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+						expect(chart.data.datasets[0].data[1]).toEqual({
+							time: 1,
+							stats: { percentage: 35 },
+							uuid: "b",
+						});
+					},
+				);
+
+				it("merges an object returned by onDrag into the object data point of a radar chart", () => {
+					const chart = createChart({
+						type: "radar",
+						data: {
+							labels: ["a", "b", "c", "d"],
+							datasets: [
+								{
+									data: [10, 20, 30, 40].map((r, id) => ({ r, id })),
+								},
+							],
+						},
+						options: {
+							scales: { r: { min: 0, max: 50 } },
+							plugins: { dragData: { onDrag: () => ({ r: 12.5 }) } },
+						},
+					} as any);
+					const rScale = chart.scales.r as any;
+
+					dragBetweenPixels(
+						chart,
+						getDataPointPixelPosition(chart, { datasetIndex: 0, index: 0 }),
+						{
+							x: rScale.xCenter,
+							y: rScale.yCenter - rScale.getDistanceFromCenterForValue(35),
+						},
+					);
+
+					expect(chart.data.datasets[0].data[0]).toEqual({ r: 12.5, id: 0 });
+				});
+			});
+		});
+
 		describe("multiple charts", () => {
 			it("keeps the drag state of each chart separate", () => {
 				const firstChart = createLineChart();

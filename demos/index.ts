@@ -31,6 +31,14 @@ export const demos: Demo[] = [
 		load: () => import("./line-linear"),
 	},
 	{
+		id: "line-parsing",
+		title: "Custom keys",
+		description:
+			"Object data points with the keys of the Chart.js `parsing` option: a drag changes those and keeps the other properties.",
+		category: "Line",
+		load: () => import("./line-parsing"),
+	},
+	{
 		id: "line-dual-y-axis",
 		title: "Two y-axes",
 		description: "Each dataset is dragged along its own y-axis.",
