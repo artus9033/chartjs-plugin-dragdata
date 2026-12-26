@@ -14,7 +14,7 @@ description: What a drag changes on each chart type, and what each type needs to
 | [Floating bar](/demos/#bar-floating)                    | the end of the bar that is closer to the cursor when the drag starts; the whole bar with [`floatingBarMode: "move"`](#floating-bars) |
 | [Radar](/demos/#radar)                                  | the value, along the axis of the point                                                                                               |
 | [Polar area](/demos/#polar)                             | the value, along the centre line of the segment                                                                                      |
-| Pie, doughnut                                           | nothing: they are not supported                                                                                                      |
+| [Pie](/demos/#pie), [doughnut](/demos/#doughnut)        | the value of the slice: its end follows the cursor around the centre                                                                 |
 
 In a chart that mixes dataset types, a data point is dragged as the type of its dataset.
 
@@ -22,23 +22,23 @@ In a chart that mixes dataset types, a data point is dragged as the type of its 
 
 The data points of a dataset can have any of the [formats](https://www.chartjs.org/docs/latest/general/data-structures.html) of Chart.js:
 
-| Data point           | Example                                                    | A drag stores                                         |
-| -------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
-| Number               | `12`                                                       | the new number                                        |
-| `[start, end]` array | `[6, 18]`, a [floating bar](#floating-bars)                | a new array                                           |
-| `[x, y]` array       | `[1, 12]`, in a line, scatter or bubble chart              | a new array                                           |
-| Object               | `{ x: 1, y: 12 }`, `{ x: "Jan", y: [6, 18] }`, `{ r: 12 }` | a copy of the object with the dragged coordinates set |
+| Data point           | Example                                                                     | A drag stores                                         |
+| -------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Number               | `12`                                                                        | the new number                                        |
+| `[start, end]` array | `[6, 18]`, a [floating bar](#floating-bars)                                 | a new array                                           |
+| `[x, y]` array       | `[1, 12]`, in a line, scatter or bubble chart                               | a new array                                           |
+| Object               | `{ x: 1, y: 12 }`, `{ x: "Jan", y: [6, 18] }`, `{ r: 12 }`, `{ value: 12 }` | a copy of the object with the dragged coordinates set |
 
 A dataset whose `data` is not an array but an object, such as `{ Jan: 10, Feb: 20 }`, cannot be dragged.
 
-The coordinates of an object are read and written under the keys that Chart.js uses: `x` and `y`, `r` in radar and polar area charts, or the keys of the [`parsing`](https://www.chartjs.org/docs/latest/general/data-structures.html#object-using-custom-properties) option:
+The coordinates of an object are read and written under the keys that Chart.js uses: `x` and `y`, `r` in radar and polar area charts, `value` in pie and doughnut charts, or the keys of the [`parsing`](https://www.chartjs.org/docs/latest/general/data-structures.html#object-using-custom-properties) option:
 
 <Demo id="line-parsing">
 ```ts file="<root>/demos/line-parsing.ts"
 ```
 </Demo>
 
-- `parsing` is resolved as in Chart.js: the keys of a dataset replace those of the chart. `xAxisKey` and `yAxisKey` apply to line, bar, scatter and bubble charts, `key` to radar and polar area charts.
+- `parsing` is resolved as in Chart.js: the keys of a dataset replace those of the chart. `xAxisKey` and `yAxisKey` apply to line, bar, scatter and bubble charts, `key` to radar, polar area, pie and doughnut charts.
 - A key can be nested, such as `"stats.percentage"`. A dot that belongs to a property name is escaped, as in `"stats.value\\.max"`.
 - The other properties of the object are kept. The object is never replaced by a number, and a coordinate that it does not have is not added.
 - Of a bar, only the value is written. The key of its index axis, such as the `x` of `{ x: "Jan", y: 12 }`, stays as it is, whatever `dragX` and `dragY` are.
@@ -96,4 +96,16 @@ Of the axis options, only `dragY` applies to these charts, at any [level](./conf
 
 ## Pie and doughnut charts
 
-Not supported: do not enable dragging in these charts. If it is enabled, dragging a slice throws an error on every move and changes no value.
+A drag moves the end of a slice around the centre, by the angle the cursor moves, and changes the value of the slice so that its end stays under the cursor. The other values stay as they are: Chart.js resizes their slices to the new total. The last visible slice ends where the chart ends, so a drag moves its start instead.
+
+<Demo id="doughnut">
+```ts file="<root>/demos/doughnut.ts"
+```
+</Demo>
+
+- The `rotation` and `circumference` of the chart and hidden slices are taken into account. Of several datasets, which Chart.js draws as rings, a drag changes the one whose slice it starts on.
+- A slice keeps between 2% and 98% of the circumference, so that every slice can be grabbed again. A slice that is beyond these limits already can only be dragged towards them. A value that [`round`](./rounding-and-snapping#rounding) would take beyond this limit stays at the limit. The [magnet](./rounding-and-snapping#magnet) and a value that [`onDrag` or `onDragEnd` returns](./callbacks#replacing-the-value) are not limited.
+- A slice keeps its value when no other visible slice of its dataset has one. The callbacks are still called.
+- A negative value, which Chart.js draws like a positive one, stays negative.
+- Whether a slice can be dragged is decided by `dragY` alone, at any [level](./configuration#levels), as in radar and polar area charts. `dragX` has no effect.
+- An object data point is written under `parsing.key`, which is `value` by default: see [Data point formats](#data-point-formats).

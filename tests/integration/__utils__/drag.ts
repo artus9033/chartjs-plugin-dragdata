@@ -92,7 +92,24 @@ export function dragBetweenPixels(
 	end: { x: number; y: number },
 	{ moves = 1 }: { moves?: number } = {},
 ) {
-	const mouseEventInit = (x: number, y: number) => ({
+	dragThroughPixels(chart, [
+		start,
+		...Array.from({ length: moves }, (_, step) => ({
+			x: start.x + ((end.x - start.x) * (step + 1)) / moves,
+			y: start.y + ((end.y - start.y) * (step + 1)) / moves,
+		})),
+	]);
+}
+
+/**
+ * Simulates a mouse drag along a path on the canvas (given in canvas pixels): presses the mouse button
+ * at the first position, moves the cursor to each of the next positions & releases the button at the last one.
+ */
+export function dragThroughPixels(
+	chart: Chart,
+	[start, ...path]: { x: number; y: number }[],
+) {
+	const mouseEventInit = ({ x, y }: { x: number; y: number }) => ({
 		clientX: x,
 		clientY: y,
 		button: 0,
@@ -102,21 +119,13 @@ export function dragBetweenPixels(
 		view: jsdom.window,
 	});
 
-	fireEvent.mouseDown(chart.canvas, mouseEventInit(start.x, start.y));
+	fireEvent.mouseDown(chart.canvas, mouseEventInit(start));
 
-	for (let step = 1; step <= moves; step++) {
-		const progress = step / moves;
-
-		fireEvent.mouseMove(
-			window,
-			mouseEventInit(
-				start.x + (end.x - start.x) * progress,
-				start.y + (end.y - start.y) * progress,
-			),
-		);
+	for (const position of path) {
+		fireEvent.mouseMove(window, mouseEventInit(position));
 	}
 
-	fireEvent.mouseUp(window, mouseEventInit(end.x, end.y));
+	fireEvent.mouseUp(window, mouseEventInit(path[path.length - 1] ?? start));
 }
 
 /**

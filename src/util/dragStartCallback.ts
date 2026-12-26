@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
+import { isArcChartType, startArcDrag } from "./calc/arc";
 import { getCursorPosition } from "./getCursorPosition";
 import { getBarValue } from "./objectKey";
 
@@ -84,8 +85,10 @@ export function dragStartCallback<TType extends ChartType>(
 			// a dataset whose `data` is an object of labels & values is not dragged
 			!Array.isArray(dataset.data) ||
 			datasetDraggingDisabled ||
-			// radial charts are dragged along their value axis only, which `dragY` governs
-			(state.type === "radar" || state.type === "polarArea"
+			// radial charts are dragged along their value axis only, which `dragY` governs, as it does pie / doughnut arcs
+			(state.type === "radar" ||
+			state.type === "polarArea" ||
+			isArcChartType(state.type)
 				? yAxisDraggingDisabled
 				: // so are bars: their value axis is the x-axis if they are horizontal
 					isBar
@@ -98,6 +101,10 @@ export function dragStartCallback<TType extends ChartType>(
 		) {
 			state.element = null;
 			return;
+		}
+
+		if (isArcChartType(state.type)) {
+			startArcDrag(event, chartInstance, datasetIndex, index, state);
 		}
 
 		// both are set for every drag, so that they do not outlive the drag of a bar
