@@ -10,7 +10,8 @@ export type OptionalPluginConfiguration<TType extends ChartType> =
 /**
  * Options of the plugin for a chart, set as `options.plugins.dragData`. All are optional.
  *
- * `false` disables dragging for the chart, and likewise on a dataset, a scale or a data point:
+ * Dragging is enabled for a chart only if `options.plugins.dragData` is this object or `true`, and disabled if it
+ * is omitted or `false`. `dragData: false` also disables dragging on a dataset, a scale or a data point:
  * see [Configuration](https://artus9033.github.io/chartjs-plugin-dragdata/guide/configuration).
  *
  * @group Configuration
@@ -38,9 +39,10 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	round?: number;
 
 	/**
-	 * Whether to turn off the tooltip animation during a drag, so that the tooltip keeps up with the point.
+	 * Whether to show the tooltip of the dragged point during a drag. Its animation is turned off meanwhile,
+	 * so that it keeps up with the point.
 	 *
-	 * `false` does not hide the tooltip: use the `plugins.tooltip.enabled` option of Chart.js for that.
+	 * `false` hides the tooltip from the first move of a drag until its end.
 	 *
 	 * @defaultValue `true`
 	 */

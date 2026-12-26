@@ -59,7 +59,11 @@ export function updateData<TType extends ChartType>(
 			);
 			dataPoint = roundValue(
 				(cursorPos as number) - state.initValue,
-				(pluginOptions as OptionalPluginConfiguration<TType>)?.round,
+				// as in calcCartesian, from the options of the chart only, not from Chart.defaults
+				(
+					chartInstance.config.options?.plugins
+						?.dragData as OptionalPluginConfiguration<TType>
+				)?.round,
 			);
 		} else {
 			dataPoint = calcCartesian(
@@ -72,10 +76,12 @@ export function updateData<TType extends ChartType>(
 		}
 
 		if (
-			typeof callback === "function"
+			(typeof callback === "function"
 				? callback(event, state.curDatasetIndex, state.curIndex, dataPoint) !==
 					false
-				: true
+				: true) &&
+			// onDrag may have ended the drag, by disabling dragging or destroying the chart
+			state.element
 		) {
 			chartInstance.data.datasets[state.curDatasetIndex].data[state.curIndex] =
 				dataPoint;

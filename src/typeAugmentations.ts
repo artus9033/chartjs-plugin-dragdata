@@ -19,9 +19,10 @@ declare module "chart.js" {
 
 	export interface PluginOptionsByType<TType extends ChartType> {
 		/**
-		 * Options of chartjs-plugin-dragdata for this chart, or `false` to disable dragging in it.
+		 * Options of chartjs-plugin-dragdata for this chart: `true` or an options object enables dragging in it.
+		 * Dragging is disabled if this is omitted or `false`.
 		 *
-		 * By default, every point can be dragged along the y-axis. `dragData: false` on a dataset, a scale
+		 * Once enabled, every point can be dragged along the y-axis. `dragData: false` on a dataset, a scale
 		 * or a data point disables dragging there, and a lower level cannot enable it again.
 		 */
 		dragData?: PluginConfiguration<TType> | boolean;

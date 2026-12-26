@@ -283,6 +283,9 @@ importers:
       chartjs-plugin-datalabels:
         specifier: ^2.2.0
         version: 2.2.0(chart.js@4.6.4)
+      chartjs-plugin-zoom:
+        specifier: ^3.0.2
+        version: 3.0.2(chart.js@4.6.4)
       commitlint:
         specifier: ^21.3.0
         version: 21.3.0(conventional-commits-parser@7.1.6)(typescript@6.0.3)
@@ -2726,6 +2729,11 @@ packages:
     resolution: {integrity: sha512-14ZU30lH7n89oq+A4bWaJPnAG8a7ZTk7dKf48YAzMvJjQtjrgg5Dpk9f+LbjCF6bpx3RAGTeL13IXpKQYyRvlw==}
     peerDependencies:
       chart.js: '>=3.0.0'
+
+  chartjs-plugin-zoom@3.0.2:
+    resolution: {integrity: sha512-8/XCJR8zqQYm+Mqszebf0f+/iO2Y9ueuG1WysAVax7zJrkyz9cyRxnm2U0UwQF7mwqGw/+T7DdHCQYdTuXoy4Q==}
+    peerDependencies:
+      chart.js: '>=3.2.0'
 
   cjs-module-lexer@2.3.0:
     resolution: {integrity: sha512-lmNyBzi6iYiqyrExTctfmjd8tInx+dHu9PBomTfH5RXS53c27JMFJgzNv5TyAnm3PgGf+MLy0+Ws41/HlVxdKQ==}
@@ -7411,6 +7419,10 @@ snapshots:
       date-fns: 4.4.0
 
   chartjs-plugin-datalabels@2.2.0(chart.js@4.6.4):
+    dependencies:
+      chart.js: 4.6.4
+
+  chartjs-plugin-zoom@3.0.2(chart.js@4.6.4):
     dependencies:
       chart.js: 4.6.4
 

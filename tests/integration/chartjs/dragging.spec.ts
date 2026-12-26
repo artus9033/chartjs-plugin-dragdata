@@ -1,3 +1,5 @@
+import { fireEvent } from "@testing-library/dom";
+
 import Chart, {
 	type ChartConfiguration,
 	type ChartOptions,
@@ -36,7 +38,8 @@ type ScatterDragDataOptions = NonNullable<
 const createdCharts: Chart<any, any, any>[] = [];
 
 /**
- * Creates a real, rendered Chart.js chart (non-responsive, without animations) with the plugin enabled,
+ * Creates a real, rendered Chart.js chart (non-responsive, without animations) with dragging enabled
+ * (unless `options.plugins.dragData` overrides it),
  * on a canvas attached to the document.
  */
 function createChart<
@@ -52,8 +55,12 @@ function createChart<
 		canvas,
 		_.merge(
 			{
-				options: { responsive: false, animation: false },
-				// passed explicitly, so that tests do not depend on the plugin registering itself globally
+				// dragging is opt-in: charts enable it with `dragData: true` (or an options object)
+				options: {
+					responsive: false,
+					animation: false,
+					plugins: { dragData: true },
+				},
 				plugins: [ChartJSDragDataPlugin],
 			},
 			config,
@@ -182,6 +189,34 @@ const BAR_GRAB_INSET_PX = 3;
 				});
 			});
 
+			it("starts a drag off a data point only with interaction.intersect: false", () => {
+				// the bottom right corner of the chart area: the third point (30) is the nearest one
+				const dragFromCorner = (chart: Chart<"line">) =>
+					dragBetweenPixels(
+						chart,
+						{ x: chart.chartArea.right - 1, y: chart.chartArea.bottom - 1 },
+						{
+							x: chart.chartArea.right - 1,
+							y: chart.scales.y.getPixelForValue(40),
+						},
+					);
+
+				// as in Chart.js, `intersect` is `true` unless set
+				const chart = createLineChart();
+				chart.options.interaction = { mode: "nearest" } as any;
+				chart.update();
+				dragFromCorner(chart);
+				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
+
+				chart.options.interaction = {
+					mode: "nearest",
+					intersect: false,
+				} as any;
+				chart.update();
+				dragFromCorner(chart);
+				expect(chart.data.datasets[0].data[2]).toBeCloseTo(40, DRAG_PRECISION);
+			});
+
 			it("updates the value continuously while dragging, not only when the drag ends", () => {
 				const onDrag = vi.fn();
 				const chart = createLineChart({ onDrag });
@@ -259,6 +294,157 @@ const BAR_GRAB_INSET_PX = 3;
 				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
 			});
 
+			it("does not drag anything when the chart does not opt in (plugins.dragData omitted)", () => {
+				const chart = createLineChart();
+				// createChart enables dragging by default
+				delete chart.options.plugins!.dragData;
+				chart.update();
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
+				expect(chart.canvas.style.touchAction).toBe("");
+			});
+
+			it("drags points of charts that opt in globally via Chart.defaults.plugins.dragData", () => {
+				Chart.defaults.plugins.dragData = true;
+
+				try {
+					const chart = createLineChart();
+					delete chart.options.plugins!.dragData;
+					chart.update();
+
+					dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+					expect(chart.data.datasets[0].data[1]).toBeCloseTo(
+						35,
+						DRAG_PRECISION,
+					);
+				} finally {
+					delete Chart.defaults.plugins.dragData;
+				}
+			});
+
+			it("honours only the callbacks of an options object in Chart.defaults.plugins.dragData", () => {
+				const onDragEnd = vi.fn();
+				Chart.defaults.plugins.dragData = { onDragEnd, dragY: false, round: 0 };
+
+				try {
+					const chart = createLineChart();
+					delete chart.options.plugins!.dragData;
+					chart.update();
+
+					dragDataPoint(chart, SECOND_POINT, { y: 35.4 });
+
+					// dragged (the object opts the chart in), though neither dragY: false nor round: 0 apply
+					const value = chart.data.datasets[0].data[1];
+					expect(value).toBeCloseTo(35.4, DRAG_PRECISION);
+					expect(Number.isInteger(value)).toBe(false);
+					expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
+						expect.anything(),
+						0,
+						1,
+						value,
+					);
+				} finally {
+					delete Chart.defaults.plugins.dragData;
+				}
+			});
+
+			it("does not round the value of a stacked bar with the `round` of Chart.defaults.plugins.dragData", () => {
+				Chart.defaults.plugins.dragData = { round: 0 };
+
+				try {
+					const chart = createChart({
+						type: "bar",
+						data: { labels: ["a", "b"], datasets: [{ data: [10.25, 10.25] }] },
+						options: {
+							scales: {
+								x: { stacked: true },
+								y: { stacked: true, min: 0, max: 50 },
+							},
+						},
+					});
+					delete chart.options.plugins!.dragData;
+					chart.update();
+					const top = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					// grab the bar just below its top edge & raise the cursor by about 10 units
+					dragBetweenPixels(
+						chart,
+						{ x: top.x, y: top.y + BAR_GRAB_INSET_PX },
+						{ x: top.x, y: chart.scales.y.getPixelForValue(20.6) },
+					);
+
+					const value = chart.data.datasets[0].data[1];
+					expect(value).toBeGreaterThan(15);
+					expect(Number.isInteger(value)).toBe(false);
+				} finally {
+					delete Chart.defaults.plugins.dragData;
+				}
+			});
+
+			it("aborts the drag in progress when dragging gets disabled from onDrag", () => {
+				const onDragEnd = vi.fn();
+				const chart = createLineChart({
+					onDrag: () => {
+						chart.options.plugins!.dragData = false;
+						chart.update();
+					},
+					onDragEnd,
+				});
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+				const state = ChartJSDragDataPlugin.statesStore.get(chart.id)!;
+				expect(state.isDragging).toBe(false);
+				expect(onDragEnd).not.toHaveBeenCalled();
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+				// the point stays where it is, and nothing is written next to the data either
+				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
+				expect(Object.keys(chart.data.datasets[0].data)).toEqual([
+					"0",
+					"1",
+					"2",
+				]);
+			});
+
+			it("leaves the tooltip animation untouched when dragging gets disabled from onDragStart", () => {
+				const chart = createLineChart({
+					onDragStart: () => {
+						chart.options.plugins!.dragData = false;
+						chart.update();
+					},
+				});
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+				expect(chart.data.datasets[0].data).toEqual([10, 20, 30]);
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+			});
+
+			it("stops quietly when the chart is destroyed from onDrag", () => {
+				const chart = createLineChart({ onDrag: () => chart.destroy() });
+				const { data } = chart.data.datasets[0];
+
+				expect(() =>
+					dragDataPoint(chart, SECOND_POINT, { y: 35 }),
+				).not.toThrow();
+				expect(data).toEqual([10, 20, 30]);
+			});
+
 			it("does not drag points of a dataset with dragData: false", () => {
 				const chart = createLineChart(undefined, { dragData: false });
 
@@ -304,6 +490,99 @@ const BAR_GRAB_INSET_PX = 3;
 					x: expect.closeTo(40, DRAG_PRECISION),
 					y: 20,
 				});
+			});
+		});
+
+		describe("other listeners on the canvas", () => {
+			/** presses a pointer on the canvas, as browsers do before the mousedown or touchstart of the press */
+			const pressPointer = (
+				chart: Chart<any>,
+				{ x, y }: { x: number; y: number },
+				init: MouseEventInit = {},
+			) =>
+				fireEvent(
+					chart.canvas,
+					new MouseEvent("pointerdown", {
+						clientX: x,
+						clientY: y,
+						button: 0,
+						bubbles: true,
+						cancelable: true,
+						...init,
+					}),
+				);
+
+			it("withholds the pointerdown of a press that grabs a point, also from listeners bound before the chart was created", () => {
+				const onDragStart = vi.fn();
+				const chart = createLineChart({ onDragStart });
+				const listener = vi.fn();
+				const point = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				// as chartjs-plugin-zoom, which binds its listeners (through Hammer.js) when the chart starts
+				chart.options.plugins!.dragData = false;
+				chart.update();
+				chart.canvas.addEventListener("pointerdown", listener);
+				chart.options.plugins!.dragData = { onDragStart };
+				chart.update();
+
+				pressPointer(chart, point);
+				expect(listener).not.toHaveBeenCalled();
+				// the drag itself starts with the mousedown or touchstart that follows
+				expect(onDragStart).not.toHaveBeenCalled();
+				expect(
+					ChartJSDragDataPlugin.statesStore.get(chart.id)!.element,
+				).toBeNull();
+
+				// passed on: a press next to the points, and one that the plugin ignores
+				pressPointer(chart, { x: point.x, y: point.y + 60 });
+				pressPointer(chart, point, { ctrlKey: true });
+				pressPointer(chart, point, { button: 2 });
+				expect(listener).toHaveBeenCalledTimes(3);
+			});
+
+			it("withholds the pointerdown of further pointers during a drag", () => {
+				const chart = createLineChart();
+				const listener = vi.fn();
+				chart.canvas.addEventListener("pointerdown", listener);
+				const point = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				fireEvent.mouseDown(chart.canvas, {
+					clientX: point.x,
+					clientY: point.y,
+					button: 0,
+				});
+				pressPointer(chart, { x: point.x, y: point.y + 60 });
+				expect(listener).not.toHaveBeenCalled();
+				// the probe of the pointerdown is skipped, so the drag goes on
+				expect(
+					ChartJSDragDataPlugin.statesStore.get(chart.id)!.element,
+				).not.toBeNull();
+
+				fireEvent.mouseUp(window, { view: jsdom.window });
+			});
+
+			it("withholds a touch that grabs a point, also from listeners bound before dragging was enabled", () => {
+				const chart = createLineChart();
+				const listener = vi.fn();
+				const { x, y } = getDataPointPixelPosition(chart, SECOND_POINT);
+
+				chart.options.plugins!.dragData = false;
+				chart.update();
+				for (const type of ["touchstart", "touchmove", "touchend"]) {
+					chart.canvas.addEventListener(type, listener);
+				}
+				chart.options.plugins!.dragData = true;
+				chart.update();
+
+				fireTouchEvent(chart, "touchstart", { identifier: 1, x, y });
+				fireTouchEvent(chart, "touchmove", { identifier: 1, x, y: y - 20 });
+				fireTouchEvent(chart, "touchend", { identifier: 1, x, y: y - 20 });
+				expect(listener).not.toHaveBeenCalled();
+
+				// a touch next to the points is passed on
+				fireTouchEvent(chart, "touchstart", { identifier: 2, x, y: y + 60 });
+				fireTouchEvent(chart, "touchend", { identifier: 2, x, y: y + 60 });
+				expect(listener).toHaveBeenCalledTimes(2);
 			});
 		});
 
@@ -363,6 +642,27 @@ const BAR_GRAB_INSET_PX = 3;
 				expect(onDragEnd).not.toHaveBeenCalled();
 			});
 
+			it("leaves the tooltip animation untouched when onDragStart returns false", () => {
+				let veto = true;
+				const chart = createLineChart({ onDragStart: () => !veto });
+				chart.options.plugins!.tooltip = {
+					animation: { duration: 123 },
+				} as any;
+				chart.update();
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+
+				// the next (accepted) drag restores the original setting, too
+				veto = false;
+				dragDataPoint(chart, SECOND_POINT, { y: 35 });
+				expect(chart.config.options!.plugins!.tooltip!.animation).toEqual({
+					duration: 123,
+				});
+			});
+
 			it("discards a new value for which onDrag returns false, keeping the last accepted one", () => {
 				const chart = createLineChart({
 					// e.g. only allow values below 27.5
@@ -374,6 +674,59 @@ const BAR_GRAB_INSET_PX = 3;
 				dragDataPoint(chart, SECOND_POINT, { y: 40 }, { moves: 4 });
 
 				expect(chart.data.datasets[0].data[1]).toBeCloseTo(25, DRAG_PRECISION);
+			});
+		});
+
+		describe("tooltip", () => {
+			/**
+			 * Hovers the second point, so that Chart.js shows its tooltip, drags it & returns the number of points
+			 * that the tooltip showed at each call of onDrag.
+			 */
+			async function dragHoveredPoint(showTooltip?: boolean) {
+				const shownDuringDrag: number[] = [];
+				const chart = createLineChart({
+					showTooltip,
+					onDrag: () => {
+						shownDuringDrag.push(chart.tooltip!.getActiveElements().length);
+					},
+				});
+				// Chart.js handles the events of the canvas in the next animation frame
+				const hover = () => {
+					const { x, y } = getDataPointPixelPosition(chart, SECOND_POINT);
+
+					fireEvent.mouseMove(chart.canvas, {
+						clientX: x,
+						clientY: y,
+						bubbles: true,
+					});
+
+					return vi.waitFor(() =>
+						expect(chart.tooltip!.getActiveElements()).toHaveLength(1),
+					);
+				};
+
+				await hover();
+
+				dragDataPoint(chart, SECOND_POINT, { y: 35 }, { moves: 3 });
+
+				return { chart, shownDuringDrag, hover };
+			}
+
+			it("keeps the tooltip on the dragged point by default", async () => {
+				expect((await dragHoveredPoint()).shownDuringDrag).toEqual([1, 1, 1]);
+			});
+
+			it("hides the tooltip from the first move of a drag until its end with showTooltip: false", async () => {
+				const { chart, shownDuringDrag, hover } = await dragHoveredPoint(false);
+
+				// onDrag is called before the chart is redrawn for a move
+				expect(shownDuringDrag).toEqual([1, 0, 0]);
+				expect(chart.tooltip!.opacity).toBe(0);
+				// the animation of the tooltip is left alone
+				expect(chart.config.options!.plugins!.tooltip).toBeUndefined();
+
+				// the tooltip is back with the next mouse event after the drag
+				await hover();
 			});
 		});
 
