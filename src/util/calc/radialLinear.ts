@@ -7,6 +7,7 @@ import type {
 	OptionalPluginConfiguration,
 } from "../../types";
 import { getCursorPosition } from "../getCursorPosition";
+import { resolveRound } from "../resolveRound";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
 
@@ -60,10 +61,13 @@ export function calcRadialLinear<TType extends ChartType>(
 	// apply rounding
 	v = roundValue(
 		v,
-		(
-			chartInstance.config.options?.plugins
-				?.dragData as OptionalPluginConfiguration<TType>
-		)?.round,
+		resolveRound(
+			(
+				chartInstance.config.options?.plugins
+					?.dragData as OptionalPluginConfiguration<TType>
+			)?.round,
+			"r",
+		),
 	);
 
 	v = clipValue(

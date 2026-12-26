@@ -116,6 +116,30 @@ const rAxisID = "y";
 			},
 		);
 
+		it("should round with the `r` key when the round option is an object", () => {
+			(chartInstance.config.options!.plugins!.dragData as any).round = {
+				r: 1,
+			};
+
+			// data point 0 (east): 123.4 px from the center -> 6.17 units (20 px per unit) -> rounded to 6.2
+			(getRelativePosition as Mock).mockImplementation(() => ({
+				x: CHART_CENTER_POS_X + 123.4,
+				y: CHART_CENTER_POS_Y,
+			}));
+
+			expect(calcRadialLinear(mouseEvent, chartInstance, 0, rAxisID)).toBe(6.2);
+
+			// without the r key, no rounding is applied on the radial axis
+			(chartInstance.config.options!.plugins!.dragData as any).round = {
+				x: 1,
+				y: 1,
+			};
+
+			expect(
+				calcRadialLinear(mouseEvent, chartInstance, 0, rAxisID),
+			).toBeCloseTo(6.17, 5);
+		});
+
 		it("should calculate the correct value for data point 3 / 6 (south) dragged to the bottom", () => {
 			const curIndex = 2;
 
