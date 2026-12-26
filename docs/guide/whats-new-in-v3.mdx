@@ -71,6 +71,17 @@ The function the plugin exports for the start of a drag is now named like the on
 
 While a finger is on the chart, further fingers on it are ignored. Before, each of them called `onDragStart`, `onDrag` and `onDragEnd` as well, for the point under the first finger.
 
+### `onDrag` and `onDragEnd` can replace the value
+
+A number returned by `onDrag` or `onDragEnd` used to be ignored. Now a returned data point of the same shape as the dragged one is [stored as its value](./callbacks#replacing-the-value), e.g. to stop a point at a limit. If a callback returns such a value by accident, as an arrow function without braces does, give it a block body:
+
+```diff
+- onDragEnd: (event, datasetIndex, index, value) => values.push(value),
++ onDragEnd: (event, datasetIndex, index, value) => {
++   values.push(value);
++ },
+```
+
 ## New
 
 - The plugin no longer contains D3: it handles mouse and touch events itself.

@@ -10,6 +10,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
 import { getMagnet } from "./getMagnet";
+import { resolveReplacementValue } from "./resolveReplacementValue";
 import { resolveRound } from "./resolveRound";
 import { roundValue } from "./roundValue";
 
@@ -88,16 +89,16 @@ export function updateData<TType extends ChartType>(
 			dataPoint = magnet.to(dataPoint) ?? dataPoint;
 		}
 
-		if (
-			(typeof callback === "function"
-				? callback(event, state.curDatasetIndex, state.curIndex, dataPoint) !==
-					false
-				: true) &&
-			// onDrag may have ended the drag, by disabling dragging or destroying the chart
-			state.element
-		) {
+		const result =
+			typeof callback === "function"
+				? callback(event, state.curDatasetIndex, state.curIndex, dataPoint)
+				: undefined;
+
+		// onDrag may have ended the drag, by disabling dragging or destroying the chart
+		if (result !== false && state.element) {
+			// a value returned by onDrag is stored as is: it is not rounded, clipped or snapped
 			chartInstance.data.datasets[state.curDatasetIndex].data[state.curIndex] =
-				dataPoint;
+				resolveReplacementValue(result, dataPoint);
 			chartInstance.update("none");
 		}
 	}
