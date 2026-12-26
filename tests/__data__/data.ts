@@ -205,6 +205,11 @@ export const TestScenarios: Record<string, TestScenario<E2EInteraction>> = {
 		forceDraggableAxis: "y",
 		excludedTestSuites: ["interaction"],
 	},
+	// not in the "interaction" suite, which compares screenshots
+	"line-parsing": {
+		stepGroups: pointSteps,
+		excludedTestSuites: ["interaction"],
+	},
 	bar: { stepGroups: verticalBarSteps, isCategoricalX: true },
 	"bar-horizontal": { stepGroups: horizontalBarSteps, isCategoricalY: true },
 };
