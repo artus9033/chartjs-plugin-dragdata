@@ -1,10 +1,5 @@
 name: Setup
-description: Setup environment for Node.JS & install dependencies, including platform-specific lefthook & rollup bindings
-
-outputs:
-  node-modules-cache-hit:
-    description: "Whether the node_modules cache was hit ('true' or 'false')"
-    value: ${{ steps.cache-node-modules.outputs.cache-hit }}
+description: Setup environment for Node.JS & install dependencies
 
 runs:
   using: composite
@@ -12,31 +7,17 @@ runs:
     - name: Install native prerequisites
       shell: bash
       run: |
-        sudo apt update
-        sudo apt install build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev -y
+        sudo apt-get update
+        sudo apt-get install build-essential libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev -y
 
     - name: Setup Node.js
-      uses: actions/setup-node@v4
-      id: setup-node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: ".nvmrc"
         cache: "npm"
 
-    - name: Cache node_modules
-      uses: actions/cache@v4
-      id: cache-node-modules
-      with:
-        path: "node_modules"
-        key: node-modules-${{ runner.os }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-    # since npm ci installs only dependencies in package-lock.json, it may be that the package-lock.json pushed
-    # has been generated on non-linux, making the installed node_modules lack packages needed by the linux runner
-    - name: Ensure lefthook-linux-x64 & @rollup/rollup-linux-x64-gnu are installed
-      if: steps.cache-node-modules.outputs.cache-hit != 'true'
-      shell: bash
-      run: npm i lefthook-linux-x64 @rollup/rollup-linux-x64-gnu --legacy-peer-deps
-
+    # node_modules is not cached on purpose: 'npm ci' removes it anyway, the npm cache of actions/setup-node makes
+    # it fast & running the 'prepare' script (Playwright browsers, lefthook) on every install is required
     - name: Install npm dependencies
-      if: steps.cache-node-modules.outputs.cache-hit != 'true'
       shell: bash
       run: npm ci --legacy-peer-deps
