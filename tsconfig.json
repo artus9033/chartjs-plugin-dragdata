@@ -1,12 +1,15 @@
 {
 	"extends": "./tsconfig.build.json",
+	"compilerOptions": {
+		// the demos, which the tests import, import the plugin by its package name
+		"paths": { "chartjs-plugin-dragdata": ["./src/index.ts"] }
+	},
 	"include": [
 		"tests",
 		"*.config.ts",
 		"vitest.config.mts",
 		"knip.ts",
 		"scripts",
-		"pages/src",
 		"src/typings.d.ts"
 	]
 }

@@ -1,0 +1,17 @@
+{
+	"compilerOptions": {
+		"target": "es2023",
+		"lib": ["dom", "es2023"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"jsx": "react-jsx",
+		"strict": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"paths": {
+			"chartjs-plugin-dragdata": ["./src/index.ts"]
+		}
+	},
+	"include": ["docs", "demos", "rspress.config.mts"]
+}

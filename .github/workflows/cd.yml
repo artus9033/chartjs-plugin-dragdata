@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-demos:
-    name: Build demos
+  build-docs:
+    name: Build docs
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -30,22 +30,19 @@ jobs:
       - name: Setup environment
         uses: ./.github/actions/setup
 
-      - name: Build plugin bundles
-        run: pnpm run build
+      - name: Build docs
+        run: pnpm run docs:build
 
-      - name: Build E2E pages & demos
-        run: pnpm run build:pages
-
-      - name: Upload demos artifact
+      - name: Upload docs artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: pages/dist-demos
+          path: doc_build
 
-  publish-demos:
-    name: Publish demos
+  publish-docs:
+    name: Publish docs
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build-demos
+    needs: build-docs
     environment:
       name: github-pages
       url: ${{ steps.publishing.outputs.page_url }}
@@ -56,6 +53,6 @@ jobs:
       id-token: write # to verify the deployment originates from an appropriate source
 
     steps:
-      - name: Publish demos to GH Pages
+      - name: Publish docs to GH Pages
         id: publishing
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

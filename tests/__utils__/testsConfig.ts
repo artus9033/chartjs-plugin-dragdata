@@ -165,7 +165,7 @@ export type E2EInteraction =
 
 export type E2EConfig = {
 	testedAxes: AxisSpec[];
-	whitelistedHTMLFiles: Whitelist<string> | undefined;
+	whitelistedDemos: Whitelist<string> | undefined;
 	whitelistedInteractions: Whitelist<E2EInteraction> | undefined;
 	whitelistedBrowsers: Whitelist<string> | undefined;
 	whitelistedMagnetVariants: Whitelist<MagnetVariant> | undefined;
@@ -173,7 +173,7 @@ export type E2EConfig = {
 
 let e2e: E2EConfig = {
 	testedAxes: ALL_AXES_SPECS,
-	whitelistedHTMLFiles: undefined,
+	whitelistedDemos: undefined,
 	whitelistedInteractions: undefined,
 	whitelistedBrowsers: undefined,
 	whitelistedMagnetVariants: undefined,
@@ -184,9 +184,9 @@ e2e.testedAxes = loadCustomizableListingFromConfig(
 	e2e.testedAxes,
 );
 
-e2e.whitelistedHTMLFiles = loadWhitelistFromConfig(
-	"e2e.whitelistedHTMLFiles",
-	e2e.whitelistedHTMLFiles,
+e2e.whitelistedDemos = loadWhitelistFromConfig(
+	"e2e.whitelistedDemos",
+	e2e.whitelistedDemos,
 );
 
 e2e.whitelistedInteractions = loadWhitelistFromConfig(

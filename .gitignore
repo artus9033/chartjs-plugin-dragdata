@@ -1,8 +1,8 @@
 coverage
 dist
-docs/assets
-pages/dist-demos/assets
-pages/dist-e2e
+docs/api
+docs/_licenses.md
+doc_build
 node_modules
 .DS_Store
 .rollup.cache
