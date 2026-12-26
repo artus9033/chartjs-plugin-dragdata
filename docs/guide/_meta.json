@@ -1,1 +1,8 @@
-["getting-started"]
+[
+	"getting-started",
+	"configuration",
+	"callbacks",
+	"rounding-and-snapping",
+	"chart-types",
+	"frameworks"
+]

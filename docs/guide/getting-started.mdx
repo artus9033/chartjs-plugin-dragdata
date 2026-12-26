@@ -1,14 +1,18 @@
+---
+description: Install and import the plugin to make the points of your charts draggable, with a mouse or a finger.
+---
+
 import { PackageManagerTabs } from "@rspress/core/theme";
 
 # Getting started
 
-chartjs-plugin-dragdata makes the data points of a [Chart.js](https://www.chartjs.org/) chart draggable, with mouse and touch. It works with Chart.js 4 and 3.
-
 ## Installation
+
+Requires Chart.js 3.9.1 or later, including 4.x.
 
 <PackageManagerTabs command="install chartjs-plugin-dragdata" />
 
-Or load it from a CDN, after Chart.js:
+Without a bundler, load it from a CDN, after Chart.js:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata@latest/dist/chartjs-plugin-dragdata.min.js"></script>
@@ -16,23 +20,37 @@ Or load it from a CDN, after Chart.js:
 
 ## Usage
 
-Import the plugin once. It registers itself with Chart.js and applies to every chart:
+Import the plugin once, before creating a chart. It registers itself, and the points of every chart can then be dragged along the y-axis:
 
-```ts
-import "chartjs-plugin-dragdata";
-```
-
-:::warning
-
-Automatic registration is deprecated and will be removed in v3.0.0. From then on, register the plugin yourself, as described in the [Chart.js documentation](https://www.chartjs.org/docs/latest/developers/plugins.html#using-plugins).
-
-:::
-
-Points can now be dragged along the y-axis. To change that, set `options.plugins.dragData` to a [`PluginConfiguration`](/api/#pluginconfiguration), or to `false` to turn dragging off for a chart:
-
-<Demo id="line-linear">
-```ts file="<root>/demos/line-linear.ts"
+<Demo id="line-categorical">
+```ts file="<root>/demos/line-categorical.ts"
 ```
 </Demo>
 
-See the [demos](/demos/) for other chart types.
+No option is required: the demo only rounds the values and fixes the range of the y-axis, which otherwise [follows the data](./configuration#range) during a drag. In the examples of this guide, `canvas` is a `<canvas>` element and `data` is any Chart.js data.
+
+A drag writes the new value into `chart.data.datasets[datasetIndex].data[index]` and redraws the chart. To react to it, use the [callbacks](./callbacks).
+
+To disable dragging for a chart, set `options.plugins.dragData` to `false`. For the other options, see [Configuration](./configuration).
+
+## Touch devices
+
+Touch needs no setup, but two things differ from a mouse:
+
+- A finger needs a larger target: raise [`pointHitRadius`](https://www.chartjs.org/docs/latest/charts/line.html#point-styling) on the datasets, e.g. to 25.
+- A touch that starts on the chart never scrolls the page, whether it hits a point or not. Leave room next to a tall chart so that the page can still be scrolled.
+
+## TypeScript
+
+The import also adds `dragData` to the option types of Chart.js. As these depend on the chart type, TypeScript may reject another plugin in the `plugins` of a chart, with `Type 'Plugin<keyof ChartTypeRegistry, AnyObject>' is not assignable to type 'Plugin<"bar", AnyObject>'`. Cast that plugin to the type of the chart:
+
+```ts
+import type { Plugin } from "chart.js";
+import ChartDataLabels from "chartjs-plugin-datalabels";
+
+new Chart(canvas, {
+	type: "bar",
+	plugins: [ChartDataLabels as Plugin<"bar">],
+	data,
+});
+```
