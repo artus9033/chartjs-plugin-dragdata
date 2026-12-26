@@ -9,6 +9,7 @@ import type {
 } from "../types";
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
+import { calcArc, isArcChartType } from "./calc/arc";
 import { getMagnet } from "./getMagnet";
 import {
 	getBarValue,
@@ -51,7 +52,15 @@ export function updateData<TType extends ChartType>(
 			state.curIndex,
 		);
 
-		if (state.type === "radar" || state.type === "polarArea") {
+		if (isArcChartType(state.type)) {
+			dataPoint = calcArc(
+				event,
+				chartInstance,
+				state.curDatasetIndex,
+				state.curIndex,
+				state,
+			)!;
+		} else if (state.type === "radar" || state.type === "polarArea") {
 			const value = calcRadialLinear(
 				event,
 				chartInstance,

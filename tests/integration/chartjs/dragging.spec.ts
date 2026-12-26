@@ -20,6 +20,7 @@ import {
 	CHART_CANVAS_SIZE_PX,
 	dragBetweenPixels,
 	dragDataPoint,
+	dragThroughPixels,
 	fireTouchEvent,
 	getDataPointPixelPosition,
 	makeCanvasMeasurable,
@@ -117,6 +118,74 @@ function createScatterChart(dragData?: ScatterDragDataOptions) {
 }
 
 const SECOND_POINT = { datasetIndex: 0, index: 1 };
+
+/** the minimum share of the circumference a dragged pie / doughnut arc keeps (see the Chart types page) */
+const MIN_ARC_SHARE = 0.02;
+
+/** degrees to radians */
+const DEG = Math.PI / 180;
+
+/** angles reached by dragging are only as precise as a pixel (the cursor position is rounded by Chart.js) */
+function expectAngleCloseTo(actual: number, expected: number) {
+	expect(Math.abs(actual - expected)).toBeLessThan(0.5 * DEG);
+}
+
+/** a pie / doughnut chart with the given datasets */
+function createArcChart(
+	type: "pie" | "doughnut",
+	datasets: { data: unknown[]; [key: string]: unknown }[],
+	options: ChartOptions<"pie"> = {},
+) {
+	return createChart({
+		type,
+		data: { labels: ["a", "b", "c", "d"], datasets },
+		options,
+	} as ChartConfiguration<"pie">);
+}
+
+/** Returns the geometry of an arc of a pie / doughnut chart, as laid out by Chart.js */
+function getArc(
+	chart: Chart<any, any, any>,
+	{ datasetIndex, index }: { datasetIndex: number; index: number },
+) {
+	// note: a copy, as getProps() may return the (mutable) element itself
+	return {
+		...(chart.getDatasetMeta(datasetIndex).data[index] as any).getProps(
+			["x", "y", "startAngle", "endAngle", "innerRadius", "outerRadius"],
+			true,
+		),
+	} as Record<
+		"x" | "y" | "startAngle" | "endAngle" | "innerRadius" | "outerRadius",
+		number
+	>;
+}
+
+/**
+ * Drags an arc: grabs it in the middle of its ring at `grabAngle` & moves the cursor around the center
+ * by `deltas` (each one in a separate `mousemove`, in radians, positive clockwise), at the same radius.
+ */
+function dragArc(
+	chart: Chart<any, any, any>,
+	arcLocator: { datasetIndex: number; index: number },
+	grabAngle: number,
+	deltas: number[],
+) {
+	const arc = getArc(chart, arcLocator);
+	const radius = (arc.innerRadius + arc.outerRadius) / 2;
+	let angle = grabAngle;
+
+	dragThroughPixels(
+		chart,
+		[0, ...deltas].map((delta) => {
+			angle += delta;
+
+			return {
+				x: arc.x + radius * Math.cos(angle),
+				y: arc.y + radius * Math.sin(angle),
+			};
+		}),
+	);
+}
 
 /** bars are hit only inside their rectangle, so they are grabbed this many pixels inside their edge */
 const BAR_GRAB_INSET_PX = 3;
@@ -2786,6 +2855,558 @@ const BAR_GRAB_INSET_PX = 3;
 					);
 
 					expect(chart.data.datasets[0].data[0]).toEqual({ r: 12.5, id: 0 });
+				});
+			});
+		});
+
+		describe("pie & doughnut charts", () => {
+			it.each(["pie", "doughnut"] as const)(
+				"moves the end boundary of a %s arc grabbed in its middle by the angle the cursor moved",
+				(type) => {
+					const chart = createArcChart(type, [{ data: [1, 2, 3, 4] }]);
+					const before = getArc(chart, { datasetIndex: 0, index: 2 });
+
+					dragArc(
+						chart,
+						{ datasetIndex: 0, index: 2 },
+						(before.startAngle + before.endAngle) / 2,
+						[10 * DEG],
+					);
+
+					// the boundary lands under the cursor, after the chart re-laid out all arcs
+					expectAngleCloseTo(
+						getArc(chart, { datasetIndex: 0, index: 2 }).endAngle,
+						before.endAngle + 10 * DEG,
+					);
+					expect(chart.data.datasets[0].data).toEqual([
+						1,
+						2,
+						expect.any(Number),
+						4,
+					]);
+					expect(chart.data.datasets[0].data[2]).toBeGreaterThan(3);
+				},
+			);
+
+			it("keeps the sign of a negative value, which Chart.js draws like a positive one", () => {
+				const chart = createArcChart("pie", [{ data: [-1, 2, 3, 4] }]);
+				const before = getArc(chart, { datasetIndex: 0, index: 0 });
+
+				dragArc(
+					chart,
+					{ datasetIndex: 0, index: 0 },
+					(before.startAngle + before.endAngle) / 2,
+					[10 * DEG],
+				);
+
+				expectAngleCloseTo(
+					getArc(chart, { datasetIndex: 0, index: 0 }).endAngle,
+					before.endAngle + 10 * DEG,
+				);
+				expect(chart.data.datasets[0].data[0]).toBeLessThan(-1);
+			});
+
+			it("does not move an arc that is smaller than the minimum size to it, but lets it grow", () => {
+				// the first arc has 1 % of the circle
+				const chart = createArcChart("pie", [{ data: [1, 99, 0, 0] }]);
+				const first = { datasetIndex: 0, index: 0 };
+				const { startAngle, endAngle } = getArc(chart, first);
+
+				dragArc(chart, first, (startAngle + endAngle) / 2, [-0.5 * DEG]);
+
+				expect(chart.data.datasets[0].data[0]).toBe(1);
+
+				dragArc(chart, first, (startAngle + endAngle) / 2, [1 * DEG]);
+
+				expect(chart.data.datasets[0].data[0]).toBeGreaterThan(1);
+				expect(chart.data.datasets[0].data[0]).toBeLessThan(
+					(99 * MIN_ARC_SHARE) / (1 - MIN_ARC_SHARE),
+				);
+			});
+
+			it("follows the cursor over many moves, also beyond half a turn", () => {
+				const chart = createArcChart("pie", [{ data: [1, 1, 1, 1] }]);
+				const before = getArc(chart, { datasetIndex: 0, index: 0 });
+
+				// 200 degrees clockwise in 20 moves
+				dragArc(
+					chart,
+					{ datasetIndex: 0, index: 0 },
+					before.endAngle - 5 * DEG,
+					Array(20).fill(10 * DEG),
+				);
+
+				expectAngleCloseTo(
+					getArc(chart, { datasetIndex: 0, index: 0 }).endAngle,
+					before.endAngle + 200 * DEG,
+				);
+				// (b * O - C * P) / (C - b) with b = 290 degrees, C = 360 degrees, O = 3 & P = 0
+				expect(chart.data.datasets[0].data[0]).toBeCloseTo(
+					(290 * 3) / 70,
+					DRAG_PRECISION,
+				);
+			});
+
+			it("keeps an arc dragged counter-clockwise past its start at the minimum size, & it can be grabbed again", () => {
+				const chart = createArcChart("pie", [{ data: [1, 1, 1, 1] }]);
+				const arc = { datasetIndex: 0, index: 1 };
+				const before = getArc(chart, arc);
+
+				// from the end of the arc to 3 degrees before its start
+				dragArc(chart, arc, before.endAngle - 1 * DEG, [-93 * DEG]);
+
+				const minValue = (3 * MIN_ARC_SHARE) / (1 - MIN_ARC_SHARE);
+				expect(chart.data.datasets[0].data).toEqual([
+					1,
+					expect.closeTo(minValue, 6),
+					1,
+					1,
+				]);
+
+				// the arc can still be grabbed (in its middle) & dragged back
+				const shrunk = getArc(chart, arc);
+				dragArc(chart, arc, (shrunk.startAngle + shrunk.endAngle) / 2, [
+					60 * DEG,
+				]);
+				expect(chart.data.datasets[0].data[1]).toBeGreaterThan(minValue);
+			});
+
+			it("limits the arc to all but the minimum share of the circumference", () => {
+				const chart = createArcChart("doughnut", [{ data: [1, 1, 1, 1] }], {
+					rotation: -90,
+					circumference: 180,
+				});
+				const arc = { datasetIndex: 0, index: 2 };
+
+				// beyond the end of the half doughnut
+				dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [60 * DEG]);
+
+				expect(chart.data.datasets[0].data[2]).toBeCloseTo(
+					(3 * (1 - MIN_ARC_SHARE)) / MIN_ARC_SHARE,
+				);
+			});
+
+			it("does not wrap an arc dragged beyond the end of a half doughnut around", () => {
+				const chart = createArcChart("doughnut", [{ data: [1, 1, 1, 1] }], {
+					rotation: -90,
+					circumference: 180,
+				});
+				const arc = { datasetIndex: 0, index: 2 };
+				const before = getArc(chart, arc);
+
+				// beyond the end of the half doughnut, then back by more than the overshoot
+				dragArc(chart, arc, before.endAngle - 1 * DEG, [
+					60 * DEG,
+					60 * DEG,
+					-129 * DEG,
+				]);
+
+				expectAngleCloseTo(
+					getArc(chart, arc).endAngle,
+					before.endAngle - 9 * DEG,
+				);
+				// (b * O - C * P) / (C - b) with b = 135 - 9 degrees, C = 180 degrees, O = 3 & P = 2
+				expect(chart.data.datasets[0].data[2]).toBeCloseTo(1 / 3, 1);
+			});
+
+			it("moves the start boundary of the last arc, as its end is the end of the chart", () => {
+				const chart = createArcChart("doughnut", [{ data: [1, 1, 1, 1] }], {
+					rotation: -90,
+					circumference: 180,
+				});
+				const arc = { datasetIndex: 0, index: 3 };
+				const before = getArc(chart, arc);
+
+				dragArc(chart, arc, before.startAngle + 1 * DEG, [-20 * DEG]);
+
+				const after = getArc(chart, arc);
+				expectAngleCloseTo(after.startAngle, before.startAngle - 20 * DEG);
+				expectAngleCloseTo(after.endAngle, before.endAngle);
+				expect(chart.data.datasets[0].data).toEqual([
+					1,
+					1,
+					1,
+					// (C * P - s * O) / s with s = 135 - 20 degrees, C = 180 degrees & P = O = 3
+					expect.closeTo((65 * 3) / 115, 1),
+				]);
+			});
+
+			it("ignores hidden arcs", () => {
+				const chart = createArcChart("pie", [{ data: [1, 2, 3, 4] }]);
+				chart.toggleDataVisibility(1);
+				chart.update();
+				const arc = { datasetIndex: 0, index: 2 };
+				const before = getArc(chart, arc);
+
+				dragArc(chart, arc, before.endAngle - 1 * DEG, [10 * DEG]);
+
+				expectAngleCloseTo(
+					getArc(chart, arc).endAngle,
+					before.endAngle + 10 * DEG,
+				);
+				expect(chart.data.datasets[0].data[1]).toBe(2);
+			});
+
+			it("keeps the value of the only visible arc, which no angle determines", () => {
+				const onDrag = vi.fn();
+				const chart = createArcChart("pie", [{ data: [1, 2, 3, 4] }], {
+					plugins: { dragData: { onDrag } },
+				});
+				[1, 2, 3].forEach((index) => chart.toggleDataVisibility(index));
+				chart.update();
+
+				dragArc(chart, { datasetIndex: 0, index: 0 }, 0, [10 * DEG, 10 * DEG]);
+
+				expect(chart.data.datasets[0].data).toEqual([1, 2, 3, 4]);
+				expect(onDrag.mock.calls.map((call) => call[3])).toEqual([1, 1]);
+			});
+
+			it("drags the arc of the grabbed ring of a doughnut chart with multiple datasets", () => {
+				const chart = createArcChart("doughnut", [
+					{ data: [1, 2, 3, 4] },
+					{ data: [4, 3, 2, 1] },
+				]);
+				const arc = { datasetIndex: 1, index: 1 };
+				const before = getArc(chart, arc);
+
+				dragArc(chart, arc, before.endAngle - 1 * DEG, [-20 * DEG]);
+
+				expectAngleCloseTo(
+					getArc(chart, arc).endAngle,
+					before.endAngle - 20 * DEG,
+				);
+				expect(chart.data.datasets[0].data).toEqual([1, 2, 3, 4]);
+				expect(chart.data.datasets[1].data[1]).toBeLessThan(3);
+			});
+
+			it("keeps the boundary under the cursor when onDrag changes the value of another arc", () => {
+				const chart = createArcChart("pie", [{ data: [1, 1, 1, 1] }], {
+					plugins: {
+						dragData: {
+							onDrag: () => {
+								chart.data.datasets[0].data[3] = 2;
+							},
+						},
+					},
+				});
+				const arc = { datasetIndex: 0, index: 1 };
+				const before = getArc(chart, arc);
+
+				dragArc(chart, arc, before.endAngle - 1 * DEG, [10 * DEG, 10 * DEG]);
+
+				expectAngleCloseTo(
+					getArc(chart, arc).endAngle,
+					before.endAngle + 20 * DEG,
+				);
+				expect(chart.data.datasets[0].data[3]).toBe(2);
+			});
+
+			it("writes the value of an object data point under the parsing key", () => {
+				const chart = createArcChart("pie", [
+					{
+						data: [1, 2, 3, 4].map((amount, id) => ({ id, amount })),
+						parsing: { key: "amount" },
+					},
+				]);
+				const arc = { datasetIndex: 0, index: 0 };
+
+				dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [10 * DEG]);
+
+				expect(chart.data.datasets[0].data[0]).toEqual({
+					id: 0,
+					amount: expect.any(Number),
+				});
+				expect((chart.data.datasets[0].data[0] as any).amount).toBeGreaterThan(
+					1,
+				);
+			});
+
+			it.each([
+				["dragY: false", { dragY: false }],
+				["dragX: true, dragY: false", { dragX: true, dragY: false }],
+			])("does not drag arcs with %s", (_description, dragData) => {
+				const chart = createArcChart("pie", [{ data: [1, 2, 3, 4] }], {
+					plugins: { dragData },
+				});
+				const arc = { datasetIndex: 0, index: 0 };
+
+				dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [10 * DEG]);
+
+				expect(chart.data.datasets[0].data).toEqual([1, 2, 3, 4]);
+			});
+
+			describe("per-dataset & per-data-point options", () => {
+				/** drags the end boundary of the first arc of each of the two rings by 10 degrees */
+				function dragFirstArcs(chart: Chart<any, any, any>) {
+					for (const datasetIndex of [0, 1]) {
+						const arc = { datasetIndex, index: 0 };
+
+						dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [
+							10 * DEG,
+						]);
+					}
+				}
+
+				it.each([
+					["dragData: false", false],
+					["dragData: { dragY: false }", { dragY: false }],
+				])(
+					"does not drag the arcs of a dataset with %s, but those of the other dataset",
+					(_description, dragData) => {
+						const chart = createArcChart("doughnut", [
+							{ data: [1, 2, 3, 4], dragData },
+							{ data: [1, 2, 3, 4] },
+						]);
+
+						dragFirstArcs(chart);
+
+						expect(chart.data.datasets[0].data).toEqual([1, 2, 3, 4]);
+						expect(chart.data.datasets[1].data[0]).toBeGreaterThan(1);
+					},
+				);
+
+				it("drags the arcs of a dataset with dragData: { dragY: true } in a chart with dragY: false", () => {
+					const chart = createArcChart(
+						"doughnut",
+						[
+							{ data: [1, 2, 3, 4], dragData: { dragY: true } },
+							{ data: [1, 2, 3, 4] },
+						],
+						{ plugins: { dragData: { dragY: false } } },
+					);
+
+					dragFirstArcs(chart);
+
+					expect(chart.data.datasets[0].data[0]).toBeGreaterThan(1);
+					expect(chart.data.datasets[1].data).toEqual([1, 2, 3, 4]);
+				});
+
+				it.each([
+					["dragData: false", false],
+					["dragData: { dragY: false }", { dragY: false }],
+				])(
+					"does not drag an object data point with %s, but the other ones, under the default key `value`",
+					(_description, dragData) => {
+						const chart = createArcChart("pie", [
+							{ data: [{ value: 1, dragData }, { value: 2 }, { value: 3 }] },
+						]);
+
+						for (const index of [0, 1]) {
+							const arc = { datasetIndex: 0, index };
+
+							dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [
+								10 * DEG,
+							]);
+						}
+
+						expect(chart.data.datasets[0].data).toEqual([
+							{ value: 1, dragData },
+							{ value: expect.any(Number) },
+							{ value: 3 },
+						]);
+						expect(
+							(chart.data.datasets[0].data[1] as any).value,
+						).toBeGreaterThan(2);
+					},
+				);
+			});
+
+			describe("rounding, magnet & values returned by the callbacks", () => {
+				/**
+				 * Drags the end boundary of the third arc of a pie chart with the values 1, 2, 3, 4 by 11 degrees
+				 * (in 2 moves), which changes its value from 3 to about 3.83, & returns the chart.
+				 */
+				function dragThirdArc(
+					dragData: NonNullable<ChartOptions<"pie">["plugins"]>["dragData"],
+					datasets: { data: unknown[]; [key: string]: unknown }[] = [
+						{ data: [1, 2, 3, 4] },
+					],
+				) {
+					const chart = createArcChart("pie", datasets, {
+						plugins: { dragData },
+					});
+					const arc = { datasetIndex: 0, index: 2 };
+
+					dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [
+						5 * DEG,
+						6 * DEG,
+					]);
+
+					return chart;
+				}
+
+				it.each([
+					["round: 0", 0, 4],
+					["round: { y: 1 }", { y: 1 }, 3.8],
+				])(
+					"rounds the value of an arc with %s",
+					(_description, round, value) => {
+						expect(dragThirdArc({ round }).data.datasets[0].data[2]).toBe(
+							value,
+						);
+					},
+				);
+
+				it("does not round the value of an arc with the `x` or `r` of a per-axis round", () => {
+					const value = dragThirdArc({ round: { x: 0, r: 0 } }).data.datasets[0]
+						.data[2];
+
+					expect(value).toBeCloseTo(3.83, 1);
+					expect(Number.isInteger(value)).toBe(false);
+				});
+
+				it("keeps the minimum share of an arc whose value would be rounded below it", () => {
+					const chart = createArcChart("pie", [{ data: [1, 1, 1, 1] }], {
+						plugins: { dragData: { round: 0 } },
+					});
+					const arc = { datasetIndex: 0, index: 1 };
+
+					dragArc(chart, arc, getArc(chart, arc).endAngle - 1 * DEG, [
+						-93 * DEG,
+					]);
+
+					expect(chart.data.datasets[0].data[1]).toBeCloseTo(
+						(3 * MIN_ARC_SHARE) / (1 - MIN_ARC_SHARE),
+						6,
+					);
+				});
+
+				it("applies the magnet when the drag ends", () => {
+					const onDrag = vi.fn();
+					const onDragEnd = vi.fn();
+					const chart = dragThirdArc({
+						magnet: { to: (value) => Math.ceil(value as number) },
+						onDrag,
+						onDragEnd,
+					});
+
+					expect(
+						onDrag.mock.calls.every((call) => !Number.isInteger(call[3])),
+					).toBe(true);
+					expect(chart.data.datasets[0].data[2]).toBe(4);
+					expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
+						expect.any(MouseEvent),
+						0,
+						2,
+						4,
+					);
+				});
+
+				it("applies the magnet on every move with applyDuringDrag", () => {
+					const onDrag = vi.fn();
+					const chart = dragThirdArc({
+						magnet: {
+							to: (value) => Math.ceil(value as number),
+							applyDuringDrag: true,
+						},
+						onDrag,
+					});
+
+					expect(onDrag.mock.calls.map((call) => call[3])).toEqual([4, 4]);
+					expect(chart.data.datasets[0].data[2]).toBe(4);
+				});
+
+				it("stores a number returned by onDrag / onDragEnd as it is, also beyond the limits of an arc", () => {
+					// less than the minimum share & not rounded
+					expect(
+						dragThirdArc({ round: 0, onDrag: () => 0.001 }).data.datasets[0]
+							.data,
+					).toEqual([1, 2, 0.001, 4]);
+					// more than the maximum share
+					expect(
+						dragThirdArc({ round: 0, onDragEnd: () => 1000 }).data.datasets[0]
+							.data,
+					).toEqual([1, 2, 1000, 4]);
+				});
+
+				it("merges an object returned by onDrag that has the value under the parsing key", () => {
+					const chart = dragThirdArc(
+						{
+							// (the types of Chart.js only know numbers as the data of a pie chart)
+							onDrag: (_event, _datasetIndex, _index, value) =>
+								({ amount: Math.floor((value as any).amount) }) as any,
+						},
+						[
+							{
+								data: [1, 2, 3, 4].map((amount, id) => ({ id, amount })),
+								parsing: { key: "amount" },
+							},
+						],
+					);
+
+					expect(chart.data.datasets[0].data[2]).toEqual({ id: 2, amount: 3 });
+				});
+
+				it("ignores an object returned by onDrag that lacks the value under the parsing key", () => {
+					const chart = dragThirdArc({ onDrag: () => ({ value: 1 }) as any }, [
+						{
+							data: [1, 2, 3, 4].map((amount, id) => ({ id, amount })),
+							parsing: { key: "amount" },
+						},
+					]);
+
+					expect(chart.data.datasets[0].data[2]).toEqual({
+						id: 2,
+						amount: expect.closeTo(3.83, 1),
+					});
+				});
+			});
+
+			describe("tooltip", () => {
+				/**
+				 * Hovers the third arc, so that Chart.js shows its tooltip, drags it & returns the number of arcs
+				 * that the tooltip showed at each call of onDrag.
+				 */
+				async function dragHoveredArc(showTooltip?: boolean) {
+					const shownDuringDrag: number[] = [];
+					const chart = createArcChart("pie", [{ data: [1, 2, 3, 4] }], {
+						plugins: {
+							dragData: {
+								showTooltip,
+								onDrag: () => {
+									shownDuringDrag.push(
+										chart.tooltip!.getActiveElements().length,
+									);
+								},
+							},
+						},
+					});
+					const arc = { datasetIndex: 0, index: 2 };
+					const { x, y, startAngle, endAngle, outerRadius } = getArc(
+						chart,
+						arc,
+					);
+					const grabAngle = (startAngle + endAngle) / 2;
+
+					// Chart.js handles the events of the canvas in the next animation frame
+					fireEvent.mouseMove(chart.canvas, {
+						clientX: x + (outerRadius / 2) * Math.cos(grabAngle),
+						clientY: y + (outerRadius / 2) * Math.sin(grabAngle),
+						bubbles: true,
+					});
+					await vi.waitFor(() =>
+						expect(chart.tooltip!.getActiveElements()).toHaveLength(1),
+					);
+
+					dragArc(chart, arc, grabAngle, [3 * DEG, 3 * DEG, 3 * DEG]);
+
+					return { chart, shownDuringDrag };
+				}
+
+				it("keeps the tooltip on the dragged arc by default, with its new value", async () => {
+					const { chart, shownDuringDrag } = await dragHoveredArc();
+
+					expect(shownDuringDrag).toEqual([1, 1, 1]);
+					expect(chart.tooltip!.dataPoints[0].raw).toBe(
+						chart.data.datasets[0].data[2],
+					);
+				});
+
+				it("hides the tooltip from the first move of a drag until its end with showTooltip: false", async () => {
+					const { chart, shownDuringDrag } = await dragHoveredArc(false);
+
+					expect(shownDuringDrag).toEqual([1, 0, 0]);
+					expect(chart.tooltip!.opacity).toBe(0);
 				});
 			});
 		});
