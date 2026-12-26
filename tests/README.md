@@ -14,7 +14,7 @@ pnpm test:e2e         # end-to-end tests (Playwright)
 pnpm test             # everything above
 ```
 
-Unit and integration tests import the plugin from `src/` and need no build. The E2E tests run on `dist/test/`: `pnpm test` builds it first, `pnpm test:e2e` does not, so rebuild after changing `src/` or `demos/`, or keep `pnpm build:watch` running.
+Unit and integration tests import the plugin from `src/` and need no build, except `tests/integration/package/`, which loads the bundles in `dist/` through the entry points of `package.json`. The E2E tests run on `dist/test/`: `pnpm test` builds it first, `pnpm test:e2e` does not, so rebuild after changing `src/` or `demos/`, or keep `pnpm build:watch` running.
 
 ## Test layers
 

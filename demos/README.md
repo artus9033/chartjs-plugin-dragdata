@@ -8,8 +8,9 @@ Each demo is defined once here and used twice: the [documentation site](https://
 
    ```ts
    import Chart from "chart.js/auto";
+   import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
 
-   import "chartjs-plugin-dragdata";
+   Chart.register(ChartJSDragDataPlugin);
 
    export default function (canvas: HTMLCanvasElement) {
    	return new Chart(canvas, {
@@ -28,6 +29,6 @@ The source of a demo is shown to users, so it contains only what an application 
 
 - Import only `chart.js/auto`, `chartjs-plugin-dragdata` and the third-party plugins the demo uses: no shared helpers, no site or test code.
 - Write the data as readable literals.
-- Keep plugins and options local to the chart, as all demos share a page: pass third-party plugins in `plugins`, and do not call `Chart.register()` or change `Chart.defaults`.
+- Call `Chart.register(ChartJSDragDataPlugin)`, as an application would. Keep everything else local to the chart, as all demos share a page: pass third-party plugins in `plugins` instead of registering them, and do not change `Chart.defaults`.
 
 The site themes the charts and the E2E tests apply their own options (draggable axes, magnet, ...) from outside the module. Demos with a scenario are compared with screenshots: if you change how one looks, update them with `pnpm test:e2e:updateSnapshots`.
