@@ -185,6 +185,7 @@ overrides:
   parse5@>=7.0.0 <8.1.1: ^8.1.1
   glob@>=9.0.0 <14.0.6: ^15.0.10
   minimatch@>=7.0.0 <11.0.8: ^11.0.22
+  rollup-plugin-istanbul>rollup:peer: ^5.0.0
 
 importers:
 
@@ -322,9 +323,6 @@ importers:
       istanbul-lib-coverage:
         specifier: ^3.2.2
         version: 3.2.2
-      istanbul-lib-instrument:
-        specifier: ^6.0.3
-        version: 6.0.3(supports-color@7.2.0)
       istanbul-lib-report:
         specifier: ^3.0.1
         version: 3.0.1
@@ -373,6 +371,9 @@ importers:
       rollup:
         specifier: ^5.2.1
         version: 5.2.1
+      rollup-plugin-istanbul:
+        specifier: ^6.0.0
+        version: 6.0.0(rollup@5.2.1)(supports-color@7.2.0)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -4642,6 +4643,15 @@ packages:
     resolution: {integrity: sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  rollup-plugin-istanbul@6.0.0:
+    resolution: {integrity: sha512-WuMzNdIc+OKQpQFbxJJEuwgouDZPhteBFFVJZU9msJr6d51gq4cVTFAZ8w5fXYKXsJkj0FNJt5KSt1ANcozlnw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      rollup: ^5.0.0
+    peerDependenciesMeta:
+      rollup:
+        optional: true
 
   rollup@5.2.1:
     resolution: {integrity: sha512-avEk+LLxNFNQ+khpQG0cxmUlIR8nCrVIq1uxOSLgODgnQDYgJX3u5tAOxHxRSJLCXqbacxcNWm+hD9T99hYMsw==}
@@ -9811,6 +9821,15 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.6.0
       '@rolldown/binding-win32-arm64-msvc': 1.6.0
       '@rolldown/binding-win32-x64-msvc': 1.6.0
+
+  rollup-plugin-istanbul@6.0.0(rollup@5.2.1)(supports-color@7.2.0):
+    dependencies:
+      '@rollup/pluginutils': 5.6.1(rollup@5.2.1)
+      istanbul-lib-instrument: 6.0.3(supports-color@7.2.0)
+    optionalDependencies:
+      rollup: 5.2.1
+    transitivePeerDependencies:
+      - supports-color
 
   rollup@5.2.1:
     optionalDependencies:
