@@ -10,6 +10,13 @@ import type {
 import type { AxisDraggingConfiguration } from "../../types/DraggingConfiguration";
 import { cloneDataPoint } from "../cloneDataPoint";
 import { getCursorPosition } from "../getCursorPosition";
+import {
+	getCoordinateKeys,
+	getObjectKey,
+	getValueAxisKey,
+	isObjectDataPoint,
+	setObjectKey,
+} from "../objectKey";
 import { resolveRound } from "../resolveRound";
 import { roundValue } from "../roundValue";
 import { clipValue } from "./clipValue";
@@ -58,7 +65,14 @@ export function calcCartesian<TType extends ChartType>(
 
 	if (state.floatingBar) {
 		// a floating bar is only dragged along its value axis: x for horizontal bars, y for vertical ones
-		const bar = dataPoint as [number, number];
+		// the [start, end] array is the data point itself or, in an object data point, its value
+		const valueAxisKey = getValueAxisKey(state);
+		const bar = isObjectDataPoint(dataPoint)
+			? ([...(getObjectKey(dataPoint, valueAxisKey) as number[])] as [
+					number,
+					number,
+				])
+			: (dataPoint as [number, number]);
 
 		if (pluginOptions?.floatingBarMode === "move") {
 			// move the whole bar by the distance of the cursor from where it grabbed the bar; the distance
@@ -83,18 +97,43 @@ export function calcCartesian<TType extends ChartType>(
 			bar[state.floatingBarEnd!] = isHorizontal ? x : y;
 		}
 
+		return isObjectDataPoint(dataPoint)
+			? (setObjectKey(dataPoint, valueAxisKey, bar) as Point)
+			: bar;
+	}
+
+	if (Array.isArray(dataPoint)) {
+		// an [x, y] pair of a line or scatter chart
+		if (!xAxisDraggingDisabled) dataPoint[0] = x;
+		if (!yAxisDraggingDisabled) dataPoint[1] = y;
+
 		return dataPoint;
 	}
 
-	if ((dataPoint as Point).x !== undefined && !xAxisDraggingDisabled) {
-		(dataPoint as Point).x = x;
-	}
+	if (isObjectDataPoint(dataPoint)) {
+		// object data points are read & written under the keys of the chart.js `parsing` option; an object is never
+		// replaced by a scalar, keys it does not have are not created & the index axis of a bar is never written
+		const [xAxisKey, yAxisKey] = getCoordinateKeys(state);
+		const isBar = state.type === "bar";
+		let result = dataPoint;
 
-	if ((dataPoint as Point).y !== undefined) {
-		if (!yAxisDraggingDisabled) {
-			(dataPoint as Point).y = y;
+		if (
+			!xAxisDraggingDisabled &&
+			!(isBar && !isHorizontal) &&
+			getObjectKey(result, xAxisKey) !== undefined
+		) {
+			result = setObjectKey(result, xAxisKey, x);
 		}
-		return dataPoint;
+
+		if (
+			!yAxisDraggingDisabled &&
+			!(isBar && isHorizontal) &&
+			getObjectKey(result, yAxisKey) !== undefined
+		) {
+			result = setObjectKey(result, yAxisKey, y);
+		}
+
+		return result as Point;
 	} else {
 		if (isHorizontal) {
 			if (!xAxisDraggingDisabled) {

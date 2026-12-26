@@ -10,6 +10,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 import { getCursorPosition } from "./getCursorPosition";
+import { getBarValue } from "./objectKey";
 
 /** @internal */
 export function dragStartCallback<TType extends ChartType>(
@@ -62,6 +63,9 @@ export function dragStartCallback<TType extends ChartType>(
 		state.xAxisID = datasetMeta.xAxisID!;
 		state.yAxisID = datasetMeta.yAxisID!;
 		state.rAxisID = datasetMeta.rAxisID!;
+		// the keys of object data points: the chart.js `parsing` option as resolved by chart.js (`true` by default)
+		const parsing = (datasetMeta.controller as any)?._parsing;
+		state.parsing = typeof parsing === "object" && parsing ? parsing : false;
 
 		const draggingConfiguration = checkDraggingConfiguration(
 				chartInstance,
@@ -77,6 +81,8 @@ export function dragStartCallback<TType extends ChartType>(
 
 		// check if dragging the dataset or datapoint is prohibited
 		if (
+			// a dataset whose `data` is an object of labels & values is not dragged
+			!Array.isArray(dataset.data) ||
 			datasetDraggingDisabled ||
 			// radial charts are dragged along their value axis only, which `dragY` governs
 			(state.type === "radar" || state.type === "polarArea"
@@ -103,9 +109,9 @@ export function dragStartCallback<TType extends ChartType>(
 					] as CartesianScaleOptions
 				)?.stacked
 			: undefined;
-		// a data point of a bar that is an array of (at least) 2 values is a floating bar
-		state.floatingBar =
-			isBar && Array.isArray(curValue) && curValue.length >= 2;
+		// a bar whose value is an array of (at least) 2 values, also inside an object data point, is a floating bar
+		const barValue = isBar ? getBarValue(state, curValue) : undefined;
+		state.floatingBar = Array.isArray(barValue) && barValue.length >= 2;
 
 		if (isBar) {
 			if (state.floatingBar) {
@@ -115,7 +121,7 @@ export function dragStartCallback<TType extends ChartType>(
 				const { x, y } = getCursorPosition(event, chartInstance, state);
 				const grabValue = valueScale.getValueForPixel(isHorizontal ? x : y)!;
 				// parse() converts e.g. the dates of a time scale to numbers
-				const [start, end] = (curValue as unknown[])
+				const [start, end] = (barValue as unknown[])
 					.slice(0, 2)
 					.map((value) => valueScale.parse(value, index) as number);
 
@@ -134,7 +140,8 @@ export function dragStartCallback<TType extends ChartType>(
 					draggingConfiguration,
 					state,
 				);
-				state.initValue = (newPos as number) - (curValue as number);
+				state.initValue =
+					(getBarValue(state, newPos) as number) - (barValue as number);
 			}
 		}
 

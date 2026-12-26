@@ -105,6 +105,7 @@ function loadWhitelistFromConfig<
 
 export type UnitTestCategory =
 	| "roundValue"
+	| "objectKey"
 	| "pluginRegistration"
 	| "dragListenersRegistration"
 	| "pluginEnablement"
