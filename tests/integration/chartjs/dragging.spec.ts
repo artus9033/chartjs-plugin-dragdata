@@ -995,6 +995,182 @@ const BAR_GRAB_INSET_PX = 3;
 			});
 		});
 
+		describe("applying the magnet during the drag (magnet.applyDuringDrag)", () => {
+			/** snaps to multiples of 10; idempotent, as required with applyDuringDrag */
+			const toTens = (value: number) => Math.round(value / 10) * 10;
+
+			it("snaps the value on every move, before onDrag, & once more when the drag ends", () => {
+				// [value passed to onDrag, value shown in the chart at that time]
+				const onDragCalls: unknown[][] = [];
+				const onDragEnd = vi.fn();
+				const chart = createLineChart({
+					magnet: {
+						to: (value) => toTens(value as number),
+						applyDuringDrag: true,
+					},
+					onDrag: (_event, _datasetIndex, index, value) => {
+						onDragCalls.push([value, chart.data.datasets[0].data[index]]);
+						// e.g. only allow values up to 30
+						return (value as number) <= 30;
+					},
+					onDragEnd,
+				});
+
+				// 20 -> 25.5 -> 31 -> 36.5 -> 42, snapped: 30 (accepted) -> 30 (accepted) -> 40 (rejected) -> 40 (rejected)
+				dragDataPoint(chart, SECOND_POINT, { y: 42 }, { moves: 4 });
+
+				// onDrag receives snapped values; the chart shows them, except the rejected ones
+				expect(onDragCalls).toEqual([
+					[30, 20],
+					[30, 30],
+					[40, 30],
+					[40, 30],
+				]);
+				expect(chart.data.datasets[0].data[1]).toBe(30);
+				expect(onDragEnd).toHaveBeenCalledWith(
+					expect.any(MouseEvent),
+					0,
+					1,
+					30,
+				);
+			});
+
+			it.each([false, true])(
+				"ignores a magnet without a `to` function (applyDuringDrag: %s)",
+				(applyDuringDrag) => {
+					const onDragEnd = vi.fn();
+					const chart = createLineChart({
+						magnet: { applyDuringDrag } as any,
+						onDragEnd,
+						round: 0,
+					});
+
+					dragDataPoint(chart, SECOND_POINT, { y: 35 });
+
+					expect(chart.data.datasets[0].data[1]).toBe(35);
+					expect(onDragEnd).toHaveBeenCalledWith(
+						expect.any(MouseEvent),
+						0,
+						1,
+						35,
+					);
+				},
+			);
+
+			it("keeps the value of a move for which the magnet returns nothing", () => {
+				const onDrag = vi.fn();
+				const chart = createLineChart({
+					magnet: {
+						// snaps values above 30 only
+						to: (value) => ((value as number) > 30 ? 40 : undefined) as number,
+						applyDuringDrag: true,
+					},
+					onDrag,
+					round: 0,
+				});
+
+				// 20 -> 25 -> 30 -> 35
+				dragDataPoint(chart, SECOND_POINT, { y: 35 }, { moves: 3 });
+
+				expect(onDrag.mock.calls.map(([, , , value]) => value)).toEqual([
+					25, 30, 40,
+				]);
+			});
+
+			it("keeps dragging the same end of a floating bar, even if the magnet moves it past the other end", () => {
+				const chart = createChart({
+					type: "bar",
+					data: {
+						labels: ["a", "b", "c"],
+						datasets: [
+							{
+								data: [
+									[5, 10],
+									[10, 14],
+									[15, 30],
+								],
+							},
+						],
+					},
+					options: {
+						scales: { y: { min: 0, max: 50 } },
+						plugins: {
+							dragData: {
+								magnet: {
+									to: (value) => (value as number[]).map(toTens) as any,
+									applyDuringDrag: true,
+								},
+							},
+						},
+					},
+				});
+				const topEdge = getDataPointPixelPosition(chart, SECOND_POINT);
+				const yPixel = (value: number) =>
+					chart.scales.y.getPixelForValue(value);
+				const mouse = (y: number) => ({
+					clientX: topEdge.x,
+					clientY: y,
+					// in Vitest's jsdom environment the global `window` is not the Window instance
+					view: jsdom.window,
+				});
+
+				// grab the top end (14), drag it up to 16 (snapped to [10, 20]) & back down to 13
+				fireEvent.mouseDown(chart.canvas, mouse(topEdge.y + BAR_GRAB_INSET_PX));
+				fireEvent.mouseMove(window, mouse(yPixel(16)));
+				expect(chart.data.datasets[0].data[1]).toEqual([10, 20]);
+				fireEvent.mouseMove(window, mouse(yPixel(13)));
+				fireEvent.mouseUp(window, mouse(yPixel(13)));
+
+				// the top end is still the dragged one (13 is now closer to the bottom end, 10)
+				expect(chart.data.datasets[0].data[1]).toEqual([10, 10]);
+			});
+
+			it("snaps a stacked bar segment, measuring the drag distance from the drag start", () => {
+				const onDrag = vi.fn();
+				const chart = createChart({
+					type: "bar",
+					data: {
+						labels: ["a", "b"],
+						datasets: [{ data: [10, 10] }, { data: [5, 5] }],
+					},
+					options: {
+						scales: {
+							x: { stacked: true },
+							y: { stacked: true, min: 0, max: 50 },
+						},
+						plugins: {
+							dragData: {
+								magnet: {
+									to: (value) => toTens(value as number),
+									applyDuringDrag: true,
+								},
+								onDrag,
+							},
+						},
+					},
+				});
+				const top = getDataPointPixelPosition(chart, {
+					datasetIndex: 1,
+					index: 1,
+				});
+
+				// raise the cursor by 12 units in 2 moves: the segment's value is 5 + 6 = 11 & 5 + 12 = 17
+				dragBetweenPixels(
+					chart,
+					{ x: top.x, y: top.y + BAR_GRAB_INSET_PX },
+					{
+						x: top.x,
+						y: chart.scales.y.getPixelForValue(27) + BAR_GRAB_INSET_PX,
+					},
+					{ moves: 2 },
+				);
+
+				expect(onDrag.mock.calls.map((call) => call[3])).toEqual([10, 20]);
+				expect(chart.data.datasets[1].data[1]).toBe(20);
+				expect(chart.data.datasets[0].data[1]).toBe(10);
+			});
+		});
+
 		describe("chart types", () => {
 			it("drags a horizontal bar (indexAxis: 'y') along the x-axis when dragX is enabled", () => {
 				const chart = createChart({

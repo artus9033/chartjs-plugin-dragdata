@@ -1,6 +1,7 @@
 import type { Chart, ChartType } from "chart.js";
 
-import type { ChartDataItemType, OptionalPluginConfiguration } from "../types";
+import type { ChartDataItemType } from "../types";
+import { getMagnet } from "./getMagnet";
 
 /**
  * Updates values to the nearest values
@@ -16,25 +17,13 @@ export function applyMagnet<TType extends ChartType>(
 	datasetIndex: number,
 	index: number,
 ): ChartDataItemType<TType> {
-	const pluginOptions = chartInstance.config.options?.plugins
-		?.dragData as OptionalPluginConfiguration<TType>;
+	const magnet = getMagnet(chartInstance);
+	const data = chartInstance.data.datasets[datasetIndex].data[index];
 
-	if (pluginOptions?.magnet) {
-		const magnet = pluginOptions?.magnet;
+	if (typeof magnet?.to !== "function") return data;
 
-		if (typeof magnet.to === "function") {
-			let data = chartInstance.data.datasets[datasetIndex].data[index];
-			data = magnet.to(data);
+	chartInstance.data.datasets[datasetIndex].data[index] = magnet.to(data);
+	chartInstance.update("none");
 
-			chartInstance.data.datasets[datasetIndex].data[index] = data;
-
-			chartInstance.update("none");
-
-			return data;
-		}
-
-		return null;
-	} else {
-		return chartInstance.data.datasets[datasetIndex].data[index];
-	}
+	return chartInstance.data.datasets[datasetIndex].data[index];
 }

@@ -59,9 +59,8 @@ export function calcCartesian<TType extends ChartType>(
 	if (state.floatingBar) {
 		// x contains the new value for one end of the floating bar
 		// dataPoint contains the old interval [left, right] of the floating bar
-		// calculate difference between the new value and both sides
-		// the side with the smallest difference from the new value was the one that was dragged
-		// return an interval with new value on the dragged side and old value on the other side
+		// the end closest to the cursor at drag start is the one being dragged; it is not re-evaluated
+		// during the drag, so that the ends cannot swap (e.g. when a magnet moves the dragged end)
 		let newVal;
 		// choose the right variable based on the orientation of the graph (vertical, horizontal)
 		if (chartInstance.config.options?.indexAxis === "y") {
@@ -69,14 +68,10 @@ export function calcCartesian<TType extends ChartType>(
 		} else {
 			newVal = y;
 		}
-		const diffFromLeft = Math.abs(newVal - (dataPoint as [number, number])[0]);
-		const diffFromRight = Math.abs(newVal - (dataPoint as [number, number])[1]);
-
-		if (diffFromLeft <= diffFromRight) {
-			(dataPoint as [number, number])[0] = newVal;
-		} else {
-			(dataPoint as [number, number])[1] = newVal;
-		}
+		const [left, right] = dataPoint as [number, number];
+		state.floatingBarEnd ??=
+			Math.abs(newVal - left) <= Math.abs(newVal - right) ? 0 : 1;
+		(dataPoint as [number, number])[state.floatingBarEnd] = newVal;
 
 		return dataPoint;
 	}
