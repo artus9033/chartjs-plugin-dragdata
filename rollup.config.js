@@ -4,7 +4,7 @@ const path = require("path");
 const resolve = require("@rollup/plugin-node-resolve");
 const terser = require("@rollup/plugin-terser");
 const typescript = require("@rollup/plugin-typescript");
-const { createInstrumenter } = require("istanbul-lib-instrument");
+const istanbul = require("rollup-plugin-istanbul");
 
 const pkg = require("./package.json");
 
@@ -31,37 +31,6 @@ const banner = `/*!
  * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
  * THIS SOFTWARE.
  */`;
-
-/**
- * Instruments the plugin's sources for coverage (rollup-plugin-istanbul does not support rollup 5)
- * @returns {import('rollup').Plugin} the rollup plugin
- */
-function istanbul() {
-	return {
-		name: "istanbul",
-		transform(code, id) {
-			// only the plugin's sources, e.g. no bundled dependencies
-			if (!id.startsWith(path.resolve("src") + path.sep)) return;
-
-			const instrumenter = createInstrumenter({
-				esModules: true,
-				compact: true,
-				produceSourceMap: true,
-				autoWrap: true,
-				preserveComments: true,
-			});
-
-			const inputSourceMap = this.getCombinedSourcemap();
-			// the TypeScript plugin emits a path relative to its outDir, see https://github.com/rollup/plugins/issues/1779
-			inputSourceMap.sources = [id];
-
-			return {
-				code: instrumenter.instrumentSync(code, id, inputSourceMap),
-				map: instrumenter.lastSourceMap(),
-			};
-		},
-	};
-}
 
 /**
  * Emits a `.d.mts` twin of every declaration file, for `import`: the `.d.ts` files are CommonJS to TypeScript
@@ -164,7 +133,7 @@ const e2eHarness = {
 		resolve({ browser: true }),
 		...(process.env.DISABLE_ISTANBUL_COVERAGE_AT_BUILD === "true"
 			? []
-			: [istanbul()]),
+			: [istanbul({ include: ["src/**/*.ts"] })]),
 		// the plugin's sources are compiled like its bundles, so that the E2E tests run what is published
 		typescript({
 			tsconfig: "./tsconfig.build.json",

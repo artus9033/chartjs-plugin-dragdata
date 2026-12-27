@@ -14,6 +14,16 @@ async function report(rawDir: string, dir: string) {
 		merged.merge(JSON.parse(fs.readFileSync(path.join(rawDir, file), "utf8")));
 	}
 
+	// the TypeScript rollup plugin emits a source path relative to its outDir, see https://github.com/rollup/plugins/issues/1779
+	for (const file of merged.files()) {
+		// the typings of istanbul-lib-coverage lack the source map
+		const { inputSourceMap } = merged.fileCoverageFor(file).data as {
+			inputSourceMap?: { sources: string[] };
+		};
+
+		if (inputSourceMap) inputSourceMap.sources = [file];
+	}
+
 	// the coverage is collected from a bundle, so it is mapped back to the sources
 	const coverageMap = await libSourceMaps
 		.createSourceMapStore()
