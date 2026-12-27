@@ -62,20 +62,34 @@ export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	onDragStart?: DragEventCallback<TType>;
 
 	/**
-	 * Called on every move of a drag. Return `false` to discard the new value.
+	 * Called on every move of a drag, with the new value.
+	 *
+	 * Return `false` to discard the new value. Return a data point of the same shape to store it instead of the
+	 * new value: a number for a number, an array of the same length for a floating bar, an object with `x` and `y`
+	 * for an object, which is merged into the data point. It is stored as it is, neither rounded nor limited to
+	 * the range of the axis, and the `magnet` is applied to it only when the drag ends. Any other return value
+	 * is ignored.
 	 *
 	 * @example
-	 * // only allow positive values
 	 * onDrag: (event, datasetIndex, index, value) => {
+	 * 	// only allow positive values
 	 * 	if ((value as number) < 0) return false;
+	 * 	// stop at 20, however fast the point is dragged
+	 * 	if ((value as number) > 20) return 20;
 	 * }
 	 */
-	onDrag?: DragEventCallback<TType>;
+	onDrag?: DragEventCallback<TType, boolean | void | ChartDataItemType<TType>>;
 
 	/**
-	 * Called when a drag ends, e.g. to store the final value. Its return value is ignored.
+	 * Called when a drag ends, with the final value, e.g. to store it.
+	 *
+	 * Return a data point of the same shape, as from `onDrag`, to store it instead: the `magnet` is not applied
+	 * to it. Any other return value is ignored.
 	 */
-	onDragEnd?: DragEventCallback<TType>;
+	onDragEnd?: DragEventCallback<
+		TType,
+		boolean | void | ChartDataItemType<TType>
+	>;
 
 	/**
 	 * Snaps the value when a drag ends, or on every move with `applyDuringDrag`.

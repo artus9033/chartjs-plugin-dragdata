@@ -173,6 +173,140 @@ function setupDragInProgress<TType extends ChartType>(
 		});
 	});
 
+	describe("values returned by onDrag", () => {
+		it.each([
+			["a number for scalar data", "line", [1, 2, 3], 0, 0],
+			[
+				"an array for floating bars",
+				"bar",
+				[
+					[1, 2],
+					[3, 4],
+					[5, 30],
+				],
+				[3, 7],
+				[3, 7],
+			],
+			[
+				"an object with x & y for object data, keeping the data point's other properties",
+				"scatter",
+				[
+					{ x: 1, y: 1 },
+					{ x: 2, y: 2, dragData: true, label: "custom" },
+					{ x: 3, y: 30 },
+				],
+				{ x: 2, y: 0 },
+				{ x: 2, y: 0, dragData: true, label: "custom" },
+			],
+		] as const)(
+			"replaces the new value with %s, without rounding or clipping it",
+			(_, chartType, data, returned, expected) => {
+				const onDrag = vi.fn(() => returned);
+				const { startDragAt, dragTo, draggedValue } = setupDragInProgress(
+					chartType,
+					data as any,
+					{ plugins: { dragData: { round: 1, onDrag } } } as any,
+				);
+				startDragAt(2);
+
+				dragTo(2.5);
+
+				expect(onDrag).toHaveBeenCalledOnce();
+				expect(draggedValue()).toEqual(expected);
+			},
+		);
+
+		it("replaces the new value of a stacked bar", () => {
+			const { startDragAt, dragTo, draggedValue } = setupDragInProgress(
+				"bar",
+				[12, 10, 30],
+				{
+					scales: { x: { stacked: true }, y: { stacked: true } },
+					plugins: { dragData: { onDrag: () => 11.234 } },
+				},
+			);
+
+			startDragAt(13);
+			dragTo(18);
+
+			expect(draggedValue()).toBe(11.234);
+		});
+
+		it.each([
+			["a Promise", "line", [1, 2, 3], Promise.resolve(7)],
+			["an action object", "line", [1, 2, 3], { type: "set", payload: 7 }],
+			["true", "line", [1, 2, 3], true],
+			["NaN", "line", [1, 2, 3], NaN],
+			["a string for scalar data", "line", [1, 2, 3], "7"],
+			["an array for scalar data", "line", [1, 2, 3], [7]],
+			[
+				"an array of a different length for floating bars",
+				"bar",
+				[
+					[1, 2],
+					[3, 4],
+					[5, 30],
+				],
+				[7],
+			],
+			[
+				"an action object for object data",
+				"scatter",
+				[
+					{ x: 1, y: 1 },
+					{ x: 2, y: 2 },
+					{ x: 3, y: 30 },
+				],
+				{ type: "set", payload: { x: 7, y: 7 } },
+			],
+			[
+				"an object without y for object data",
+				"scatter",
+				[
+					{ x: 1, y: 1 },
+					{ x: 2, y: 2 },
+					{ x: 3, y: 30 },
+				],
+				{ x: 7 },
+			],
+			[
+				"an object with a y that is not finite for object data",
+				"scatter",
+				[
+					{ x: 1, y: 1 },
+					{ x: 2, y: 2 },
+					{ x: 3, y: 30 },
+				],
+				{ x: 7, y: NaN },
+			],
+		] as const)(
+			"ignores %s & writes the new value",
+			(_, chartType, data, returned) => {
+				const computed = vi.fn();
+				const { startDragAt, dragTo, draggedValue } = setupDragInProgress(
+					chartType,
+					data as any,
+					{
+						plugins: {
+							dragData: {
+								onDrag: (...args: any[]) => {
+									computed(args[3]);
+									return returned;
+								},
+							},
+						},
+					} as any,
+				);
+				startDragAt(2);
+
+				dragTo(2.5);
+
+				expect(draggedValue()).toEqual(computed.mock.calls[0][0]);
+				expect(draggedValue()).not.toEqual(returned);
+			},
+		);
+	});
+
 	describe("stacked bar charts", () => {
 		it("keeps the offset between the grab position & the bar's value, so the bar does not jump to the cursor", () => {
 			const { startDragAt, dragTo, draggedValue } = setupDragInProgress(

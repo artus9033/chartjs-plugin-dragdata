@@ -101,6 +101,55 @@ const rAxisID = "y";
 		expect(chartInstance.data.datasets[0].data[1]).toBe(42);
 	});
 
+	describe("values returned by onDragEnd", () => {
+		const startDrag = () =>
+			ChartJSDragDataPlugin.statesStore.set(chartInstance.id, {
+				...ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!,
+				element: { datasetIndex: 0, index: 1, element: {} as any },
+				isDragging: true,
+			});
+
+		it.each([0, 1234.56789])(
+			"replaces the final value with %s, after the magnet & without rounding it",
+			(replacement) => {
+				const magnetTo = vi.fn(() => 42);
+				chartInstance.options.plugins!.dragData = {
+					round: 1,
+					magnet: { to: magnetTo },
+					onDragEnd: callback,
+				};
+				callback.mockReturnValue(replacement as any);
+				startDrag();
+				const update = vi.spyOn(chartInstance, "update");
+
+				dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+				expect(magnetTo).toHaveBeenCalledOnce();
+				expect(callback).toHaveBeenCalledWith(expect.anything(), 0, 1, 42);
+				expect(chartInstance.data.datasets[0].data[1]).toBe(replacement);
+				expect(update).toHaveBeenLastCalledWith("none");
+			},
+		);
+
+		it.each([
+			false,
+			true,
+			null,
+			undefined,
+			"7",
+			Promise.resolve(7),
+			{ type: "set", payload: 7 },
+		])("ignores %s", (returned) => {
+			callback.mockReturnValue(returned as any);
+			startDrag();
+			const valueBefore = chartInstance.data.datasets[0].data[1];
+
+			dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+			expect(chartInstance.data.datasets[0].data[1]).toBe(valueBefore);
+		});
+	});
+
 	for (const withMagnet of [true, false]) {
 		// eslint-disable-next-line vitest/valid-title
 		describe(withMagnet ? "with magnet" : "without magnet", () => {
