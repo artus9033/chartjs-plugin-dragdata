@@ -11,12 +11,17 @@ import { BAR_SAFETY_HIT_MARGIN } from "./__utils__/constants";
 import { describeEachChartType } from "./__utils__/testHelpers";
 
 type PluginEnablerLocationSpec =
-	"x-scale" | "y-scale" | "dataset config" | "data sample config";
+	| "x-scale"
+	| "y-scale"
+	| "dataset config"
+	| "dataset config x-axis"
+	| "data sample config";
 
 const ALL_ENABLER_LOCATION_SPECS: PluginEnablerLocationSpec[] = [
 	"x-scale",
 	"y-scale",
 	"dataset config",
+	"dataset config x-axis",
 	"data sample config",
 ];
 
@@ -100,6 +105,15 @@ describeEachChartType(function testGenerator(demo, scenario) {
 										}));
 									break;
 
+								case "dataset config x-axis":
+									// per-dataset per-axis override: only the x-axis gets toggled
+									window.testedChart.data.datasets =
+										window.testedChart.data.datasets.map((dataset) => ({
+											...dataset,
+											dragData: { dragX: bEnabled },
+										}));
+									break;
+
 								case "data sample config":
 									{
 										const dataSample =
@@ -166,7 +180,8 @@ describeEachChartType(function testGenerator(demo, scenario) {
 						enablerLocationSpec === "data sample config" ||
 						enablerLocationSpec === "dataset config",
 					draggableAxis:
-						enablerLocationSpec === "x-scale"
+						enablerLocationSpec === "x-scale" ||
+						enablerLocationSpec === "dataset config x-axis"
 							? "y"
 							: enablerLocationSpec === "y-scale"
 								? "x"

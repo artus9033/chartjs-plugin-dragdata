@@ -310,6 +310,119 @@ const xAxisID = "x",
 		);
 	});
 
+	describe("per-dataset & per-data-point dragX / dragY overrides", () => {
+		it("disables x-axis dragging only for the dataset overriding dragX with false", () => {
+			chartInstance.data.datasets[0].dragData = { dragX: false };
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 0, 4)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 1, 0)).toEqual(
+				TEST_SETUP_DEFAULT_CONFIG,
+			);
+		});
+
+		it("enables x-axis dragging for a dataset overriding dragX with true when the chart-level default is off", () => {
+			chartInstance.options.plugins!.dragData = undefined;
+			chartInstance.data.datasets[1].dragData = { dragX: true };
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual(
+				VANILLA_DEFAULT_CONFIG,
+			);
+			expect(checkDraggingConfiguration(chartInstance, 1, 0)).toEqual({
+				...VANILLA_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: false,
+			});
+		});
+
+		it("disables y-axis dragging only for the dataset overriding dragY with false", () => {
+			chartInstance.data.datasets[0].dragData = { dragY: false };
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 2)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				yAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 1, 2)).toEqual(
+				TEST_SETUP_DEFAULT_CONFIG,
+			);
+		});
+
+		it("does not enable an axis disabled in the scale's options even if a dataset overrides it with true", () => {
+			chartInstance.config.options!.scales![xAxisID]!.dragData = false;
+			chartInstance.data.datasets[0].dragData = { dragX: true };
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: true,
+			});
+		});
+
+		it("treats an empty object like the default configuration", () => {
+			chartInstance.data.datasets[0].dragData = {};
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual(
+				TEST_SETUP_DEFAULT_CONFIG,
+			);
+		});
+
+		it("applies a per-data-point override to that data point only", () => {
+			(chartInstance.data.datasets[0].data[0] as Point).dragData = {
+				dragX: false,
+			};
+			(chartInstance.data.datasets[0].data[4] as Point).dragData = {
+				dragY: false,
+			};
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 0, 4)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				yAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 0, 1)).toEqual(
+				TEST_SETUP_DEFAULT_CONFIG,
+			);
+		});
+
+		it("lets a per-data-point override take precedence over the dataset override", () => {
+			chartInstance.data.datasets[0].dragData = { dragX: false };
+			(chartInstance.data.datasets[0].data[1] as Point).dragData = {
+				dragX: true,
+			};
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 0)).toEqual({
+				...TEST_SETUP_DEFAULT_CONFIG,
+				xAxisDraggingDisabled: true,
+			});
+			expect(checkDraggingConfiguration(chartInstance, 0, 1)).toEqual(
+				TEST_SETUP_DEFAULT_CONFIG,
+			);
+		});
+
+		it("keeps dataset-level false as a hard disable regardless of per-data-point overrides", () => {
+			chartInstance.data.datasets[0].dragData = false;
+			(chartInstance.data.datasets[0].data[1] as Point).dragData = {
+				dragX: true,
+				dragY: true,
+			};
+
+			expect(checkDraggingConfiguration(chartInstance, 0, 1)).toEqual({
+				chartDraggingDisabled: false,
+				datasetDraggingDisabled: true,
+				xAxisDraggingDisabled: true,
+				yAxisDraggingDisabled: true,
+				dataPointDraggingDisabled: true,
+			});
+		});
+	});
+
 	it("produces config with all axes disabled for an inexistent chart object", () => {
 		const expectedConfig: DraggingConfiguration = {
 			chartDraggingDisabled: true,
