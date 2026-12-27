@@ -40,7 +40,7 @@ new Chart(canvas, {
 
 ## The value
 
-`value` has the shape of your data: a number, an `{ x, y }` object or, for floating bars, a `[start, end]` array. TypeScript only knows the union of the shapes that the chart type accepts, hence the `value as number` above.
+`value` has the shape of your data: a number, an object such as `{ x, y }` or, for floating bars, a `[start, end]` array: see [Data point formats](./chart-types#data-point-formats). TypeScript only knows the union of the shapes that the chart type accepts, hence the `value as number` above.
 
 ## Replacing the value
 
@@ -63,10 +63,10 @@ new Chart(canvas, {
 });
 ```
 
-The returned data point has to have the shape of the dragged one: a number for a number, an array of numbers of the same length for a floating bar, an object with `x` and `y` of the same types for an object. The numbers have to be finite. Any other return value, such as `true`, a string, a Promise or an object without `x` or `y`, is ignored.
+The returned data point has to have the shape of the dragged one: a number for a number, an array of numbers of the same length for a floating bar, an object with the coordinates of the dragged one, under the [same keys](./chart-types#data-point-formats) and of the same types, for an object. The numbers have to be finite. Any other return value, such as `true`, a string, a Promise or an object without one of the coordinates, is ignored.
 
 - It is stored as it is: it is not [rounded](./rounding-and-snapping#rounding), not limited to the [range](./configuration#range) of the axis and, during the drag, not snapped by the [magnet](./rounding-and-snapping#during-the-drag).
-- A returned object is merged into the data point, which keeps its other properties, such as `dragData` or the `r` of a bubble, unless the object sets them.
+- A returned object is merged into the data point, which keeps its other properties, such as `dragData` or the `r` of a bubble, unless the object sets them. Only its own properties are merged: a returned `stats` object replaces the `stats` of the data point.
 - The next move starts from the cursor again, not from the returned value. Only what the drag does not change, such as the other end of a floating bar that is resized, stays as it was returned.
 - When the drag ends, the magnet is applied to the stored value, also if `onDrag` returned it. A value that `onDragEnd` returns is final: the magnet is not applied to it.
 - The [tooltip](./configuration#tooltip) shows the stored value.

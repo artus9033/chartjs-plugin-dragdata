@@ -360,6 +360,7 @@ function ensureState(chartInstance: Chart): DragDataState {
 			stacked: false,
 			type: undefined,
 			isDragging: false,
+			parsing: false,
 		};
 
 		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, state);

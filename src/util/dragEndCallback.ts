@@ -8,6 +8,7 @@ import type {
 	OptionalPluginConfiguration,
 } from "../types";
 import { applyMagnet } from "./applyMagnet";
+import { getCoordinateKeys } from "./objectKey";
 import { resolveReplacementValue } from "./resolveReplacementValue";
 
 /** @internal */
@@ -46,7 +47,11 @@ export function dragEndCallback<TType extends ChartType>(
 	if (typeof callback === "function") {
 		const result = callback(event, datasetIndex, index, value);
 		// a value returned by onDragEnd is final: the magnet has been applied already
-		const finalValue = resolveReplacementValue(result, value);
+		const finalValue = resolveReplacementValue(
+			result,
+			value,
+			getCoordinateKeys(state),
+		);
 
 		// onDragEnd may have destroyed the chart, which then has no context to draw on
 		if (finalValue !== value && chartInstance.ctx) {
