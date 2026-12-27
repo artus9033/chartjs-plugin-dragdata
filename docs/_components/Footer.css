@@ -1,0 +1,11 @@
+.site-footer {
+	padding: 1.5rem;
+	border-top: 1px solid var(--rp-c-divider);
+	color: var(--rp-c-text-2);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+.site-footer a:hover {
+	color: var(--rp-c-brand);
+}

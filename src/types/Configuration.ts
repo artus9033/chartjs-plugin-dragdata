@@ -3,117 +3,105 @@ import type { ChartType } from "chart.js";
 import type { ChartDataItemType } from "./ChartJSTypes";
 import type { DragEventCallback } from "./EventTypes";
 
+/** @internal */
 export type OptionalPluginConfiguration<TType extends ChartType> =
 	PluginConfiguration<TType> | undefined;
 
 /**
- * Core configuration, used as a common base for other specialized configuration types.
+ * Options of the plugin for a chart, set as `options.plugins.dragData`. All are optional.
+ *
+ * `false` disables dragging for the chart, and likewise on a dataset, a scale or a data point.
+ *
+ * @group Configuration
  */
-type CoreConfiguration = {
+export type PluginConfiguration<TType extends ChartType = ChartType> = {
 	/**
-	 * Rounds the values to `round` decimal places.
+	 * Allows dragging along the x-axis, which has to be numeric (linear, logarithmic or time).
 	 *
-	 * Example: `1`, would cause `0.1234` to be rounded to `0.1`.
+	 * @defaultValue `false`
 	 */
-	round: number;
+	dragX?: boolean;
 
 	/**
-	 * Whether to show the tooltip while dragging.
+	 * Allows dragging along the y-axis.
 	 *
-	 * @default true
+	 * @defaultValue `true`
 	 */
-	showTooltip: boolean;
+	dragY?: boolean;
+
+	/**
+	 * Number of decimal places the dragged value is rounded to, e.g. `1` turns `0.1234` into `0.1`.
+	 *
+	 * @defaultValue `undefined` (no rounding)
+	 */
+	round?: number;
+
+	/**
+	 * Whether to turn off the tooltip animation during a drag, so that the tooltip keeps up with the point.
+	 *
+	 * `false` does not hide the tooltip: use the `plugins.tooltip.enabled` option of Chart.js for that.
+	 *
+	 * @defaultValue `true`
+	 */
+	showTooltip?: boolean;
+
+	/**
+	 * Called when a drag starts. Return `false` to cancel the drag.
+	 *
+	 * @example
+	 * // keep the first data point of the first dataset fixed
+	 * onDragStart: (event, datasetIndex, index) => {
+	 * 	if (datasetIndex === 0 && index === 0) return false;
+	 * }
+	 */
+	onDragStart?: DragEventCallback<TType>;
+
+	/**
+	 * Called on every move of a drag. Return `false` to discard the new value.
+	 *
+	 * @example
+	 * // only allow positive values
+	 * onDrag: (event, datasetIndex, index, value) => {
+	 * 	if ((value as number) < 0) return false;
+	 * }
+	 */
+	onDrag?: DragEventCallback<TType>;
+
+	/**
+	 * Called when a drag ends, e.g. to store the final value. Its return value is ignored.
+	 */
+	onDragEnd?: DragEventCallback<TType>;
+
+	/**
+	 * Snaps the value when a drag ends.
+	 *
+	 * @example
+	 * // snap to whole numbers
+	 * magnet: { to: (value) => Math.round(value as number) }
+	 */
+	magnet?: {
+		/** Receives the dragged data point and returns the one to store instead. */
+		to: (value: ChartDataItemType<TType>) => ChartDataItemType<TType>;
+	};
 };
 
-// per-scale configuration; docstring located in typeAugmentations.d.ts to be visible to the end users
+/**
+ * Per-scale configuration, set as `dragData` in the options of a scale.
+ *
+ * @hidden
+ */
 export type ScaleDraggingConfiguration = boolean;
 
-// per-dataset configuration; docstring located in typeAugmentations.d.ts to be visible to the end users
+/**
+ * Per-dataset configuration, set as `dragData` on a dataset.
+ *
+ * @hidden
+ */
 export type DatasetDraggingConfiguration = boolean;
 
-// per-data-point configuration; docstring located in typeAugmentations.d.ts to be visible to the end users
+/**
+ * Per-data-point configuration, set as `dragData` on a data point (object data points only).
+ *
+ * @hidden
+ */
 export type DataPointDraggingConfiguration = boolean;
-
-// plugin (per-chart) configuration; docstring located in typeAugmentations.d.ts to be visible to the end users
-export type PluginConfiguration<TType extends ChartType = ChartType> =
-	CoreConfiguration & {
-		/**
-		 * Whether to allow for dragging on the x-axis.
-		 *
-		 * **Note**: This solely works for continuous, numerical x-axis scales (no categories or dates)!
-		 * **Disabled by default.**
-		 *
-		 * @default `false`
-		 */
-		dragX: boolean;
-
-		/**
-		 * Whether to allow for dragging on the y-axis.
-		 *
-		 * @default `true`
-		 */
-		dragY: boolean;
-
-		/**
-		 * Callback fired during the drag numerous times.
-		 *
-		 * If the callback returns `false`, the drag is prevented and the new value is discarded.
-		 *
-		 * May be used e.g. to process the data point value or to prevent the drag.
-		 *
-		 * **Note: this solely works for continuous, numerical x-axis scales (no categories or dates)**
-		 *
-		 * @example
-		 * {
-		 * 	dragData: {
-		 * 		onDragStart: () => {
-		 * 			if (element.datasetIndex === 0 && element.index === 0) {
-		 * 				// this would prohibit dragging the first datapoint in the first
-		 * 				// dataset entirely
-		 *	 			return false
-		 * 			}
-		 * 		}
-		 * 	}
-		 * }
-		 */
-		onDragStart: DragEventCallback<TType>;
-
-		/**
-		 * Callback fired during the drag numerous times.
-		 *
-		 * If the callback returns `false`, the drag is prevented and the previous
-		 * value of the data point is still effective while the new one is discarded.
-		 *
-		 * May be used e.g. to process the data point value or to prevent the drag.
-		 *
-		 * @example
-		 * {
-		 * 	dragData: {
-		 * 		onDragStart: () => {
-		 * 			if (element.datasetIndex === 0 && element.index === 0) {
-		 * 				// you may control the range in which data points are allowed to be
-		 * 				// dragged by returning `false` in this callback
-		 * 				if (value < 0) return false // this only allows positive values
-		 * 				if (datasetIndex === 0 && index === 0 && value > 20) return false
-		 * 			}
-		 * 		}
-		 * 	}
-		 * }
-		 */
-		onDrag: DragEventCallback<TType>;
-
-		/**
-		 * Callback fired after a drag completes.
-		 *
-		 * May be used e.g. to store the final data point value (after dragging)
-		 * or perform any other desired side effects.
-		 */
-		onDragEnd: DragEventCallback<TType>;
-
-		/**
-		 * The 'magnet' function to apply to the dragged value. Can be used to round the values, e.g. snap them to the grid.
-		 */
-		magnet: {
-			to: (value: ChartDataItemType<TType>) => ChartDataItemType<TType>;
-		};
-	};

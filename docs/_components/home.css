@@ -1,0 +1,20 @@
+/* on the home page, the animation gets two thirds of the hero instead of one; `body` outweighs the theme's rules */
+@media (width > 1000px) {
+	body .rp-home-hero {
+		max-width: 90rem;
+	}
+
+	body .rp-home-hero__container {
+		flex: 1;
+	}
+
+	body .rp-home-hero__image {
+		flex: 2;
+		margin-left: 3rem;
+	}
+}
+
+body .rp-home-hero__image-img {
+	width: 100%;
+	height: auto;
+}

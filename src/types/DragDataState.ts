@@ -5,6 +5,7 @@ import type {
 	InteractionItem,
 } from "chart.js";
 
+/** @internal */
 export type DragDataState = {
 	element: InteractionItem | null;
 	yAxisID: string;

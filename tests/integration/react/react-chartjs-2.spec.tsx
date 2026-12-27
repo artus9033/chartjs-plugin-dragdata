@@ -8,10 +8,7 @@ import type ChartJS from "chart.js/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChartJSDragDataPlugin from "../../../src";
-import {
-	JsdomTestChartOptions,
-	genericChartScenarioBase,
-} from "../../__data__/data";
+import { JsdomTestChartOptions, genericChartData } from "../../__data__/chart";
 import { integrationAllowed } from "../__utils__";
 import {
 	CHART_CANVAS_SIZE_PX,
@@ -38,7 +35,7 @@ function ChartComponent() {
 				chartInstance = ref!;
 			}}
 			type="line"
-			data={genericChartScenarioBase.configuration.data}
+			data={genericChartData}
 			options={{
 				...JsdomTestChartOptions,
 			}}
