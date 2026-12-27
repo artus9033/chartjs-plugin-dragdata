@@ -1,16 +1,11 @@
-## Describe your changes
+## Changes
 
-## Linked issues (if any)
+## Linked issues
 
-<!-- either list the issues below using #issue-number format -->
+<!-- e.g. Fixes #123 -->
 
-- ...
-- ...
+## Checklist
 
-<!-- or uncomment the below and remove the above listing -->
-<!-- N/A -->
-
-## Checklist before requesting a review
-
-- [ ] E2E tests' snapshots (screenshots) are up-to-date
-- [ ] documentation is up-to-date
+- [ ] the E2E screenshots are up to date
+- [ ] the documentation is up to date
+- [ ] a changeset is added (`pnpm changeset`) if the change affects the published package

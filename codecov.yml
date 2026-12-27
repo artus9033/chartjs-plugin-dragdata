@@ -1,0 +1,10 @@
+coverage:
+  status:
+    project:
+      default:
+        target: 90%
+    patch:
+      default:
+        target: 90%
+        # the E2E bundle is compiled to ES5, whose source map adds lines that only the E2E tests could cover
+        flags: [unit, integration]

@@ -2,7 +2,7 @@ import type { Chart, ChartType, RadialLinearScale } from "chart.js";
 import { getRelativePosition } from "chart.js/helpers";
 
 import ChartJSDragDataPlugin from "../../plugin";
-import {
+import type {
 	DragDataEvent,
 	DragDataState,
 	OptionalPluginConfiguration,

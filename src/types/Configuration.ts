@@ -1,7 +1,7 @@
 import type { ChartType } from "chart.js";
 
-import { ChartDataItemType } from "./ChartJSTypes";
-import { DragEventCallback } from "./EventTypes";
+import type { ChartDataItemType } from "./ChartJSTypes";
+import type { DragEventCallback } from "./EventTypes";
 
 export type OptionalPluginConfiguration<TType extends ChartType> =
 	PluginConfiguration<TType> | undefined;

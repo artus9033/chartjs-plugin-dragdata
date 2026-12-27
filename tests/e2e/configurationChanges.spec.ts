@@ -1,14 +1,12 @@
-import { Point } from "chart.js";
+import type { Point } from "chart.js";
 import { test } from "playwright-test-coverage";
 
 import Offset2D from "../__utils__/structures/Offset2D";
-import { DatasetPointSpec } from "../__utils__/testTypes";
+import type { DatasetPointSpec } from "../__utils__/testTypes";
 import IncompatibleTestConfiguration from "../errors/IncompatibleTestConfiguration";
 import { setupE2ETest } from "./__fixtures__";
-import {
-	PlaywrightTestDragParams,
-	playwrightTestDrag,
-} from "./__fixtures__/interaction";
+import type { PlaywrightTestDragParams } from "./__fixtures__/interaction";
+import { playwrightTestDrag } from "./__fixtures__/interaction";
 import { BAR_SAFETY_HIT_MARGIN } from "./__utils__/constants";
 import { describeEachChartType } from "./__utils__/testHelpers";
 
@@ -142,7 +140,7 @@ describeEachChartType(function testGenerator(fileName, scenario) {
 
 							window.testedChart.update("none");
 
-							// note: do not use signale here because this will be executed in browser context where this lib is not available
+							// note: this is executed in the browser context
 							console.log(
 								"Updated configuration:",
 								JSON.stringify(window.testedChart.config),

@@ -1,10 +1,11 @@
 import type { Page } from "playwright";
 import { expect, test } from "playwright-test-coverage";
 
-import { ALL_TESTED_MAGNET_VARIANTS, MagnetVariant } from "../__utils__/magnet";
+import type { MagnetVariant } from "../__utils__/magnet";
+import { ALL_TESTED_MAGNET_VARIANTS } from "../__utils__/magnet";
+import type { AxisSpec } from "../__utils__/structures/axisSpec";
 import {
 	ALL_AXES_SPECS,
-	AxisSpec,
 	getAxisDescription,
 } from "../__utils__/structures/axisSpec";
 import { describeDatasetPointSpecOrPoint } from "../__utils__/structures/scenario";

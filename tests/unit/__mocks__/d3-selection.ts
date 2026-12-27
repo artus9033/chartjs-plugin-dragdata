@@ -1,5 +1,7 @@
-const callMock = jest
-	.fn(function (...args: any[]) {
+import { vi } from "vitest";
+
+export const call = vi
+	.fn(function (this: unknown, ...args: any[]) {
 		var callback = args[0];
 		args[0] = this;
 		(callback as any).apply(null, args);
@@ -7,9 +9,4 @@ const callMock = jest
 	})
 	.mockReturnThis();
 
-module.exports = {
-	select: jest.fn(() => ({
-		call: callMock,
-	})),
-	call: callMock,
-};
+export const select = vi.fn(() => ({ call }));

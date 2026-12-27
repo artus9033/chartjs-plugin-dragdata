@@ -1,7 +1,7 @@
-import type { Chart } from "chart.js";
+import type { ChartOptions, Point, Chart as TChart } from "chart.js";
 
 import Offset2D from "./structures/Offset2D";
-import Point2D from "./structures/Point2D";
+import type Point2D from "./structures/Point2D";
 import type { DatasetPointSpec } from "./testTypes";
 
 export type GetChartDatasetSamplePixelPositionFunc = (
@@ -10,7 +10,7 @@ export type GetChartDatasetSamplePixelPositionFunc = (
 ) => Promise<Point2D> | Point2D;
 
 export type GetChartScalesFunc = () =>
-	Promise<Chart["scales"]> | Chart["scales"];
+	Promise<TChart["scales"]> | TChart["scales"];
 
 /**
  * Function to get the location of a point on the canvas by its specs (w.r.t. the dataset) on the screen
@@ -33,4 +33,34 @@ export async function getDatasetPointLocationOnScreen(
 		xAbs: canvasBB?.left ?? 0,
 		yAbs: canvasBB?.top ?? 0,
 	}).translatePoint(positionOnCanvas);
+}
+
+/** Custom interaction mode; its source is also inlined into the E2E page, hence it uses the global `Chart` */
+export function maxValueCustomMode(
+	chart: TChart,
+	e: MouseEvent,
+	options: ChartOptions,
+	useFinalPosition: boolean,
+) {
+	const nearestItems = Chart.Interaction.modes.nearest(
+		chart,
+		e,
+		{ axis: "x", intersect: false },
+		useFinalPosition,
+	);
+
+	let maxItem = null,
+		maxValue = -Infinity;
+	for (const item of nearestItems) {
+		const value = (
+			chart.data.datasets[item.datasetIndex].data[item.index] as Point
+		).y;
+
+		if (value !== null && value > maxValue) {
+			maxValue = value;
+			maxItem = item;
+		}
+	}
+
+	return maxItem ? [maxItem] : [];
 }

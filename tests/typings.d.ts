@@ -30,13 +30,6 @@ declare global {
 		resetData(): void;
 	}
 
-	// augment Jest matchers
-	namespace jest {
-		interface Expect extends CustomMatchers {}
-		interface Matchers<R> extends CustomMatchers<R> {}
-		interface InverseAsymmetricMatchers extends CustomMatchers {}
-	}
-
 	// augment Playwright matchers
 	namespace PlaywrightTest {
 		interface Matchers<R> extends CustomMatchers<R> {}
@@ -44,4 +37,9 @@ declare global {
 	}
 
 	var Chart: typeof Chart;
+}
+
+// augment Vitest matchers
+declare module "vitest" {
+	interface Matchers<T = any> extends CustomMatchers<T> {}
 }

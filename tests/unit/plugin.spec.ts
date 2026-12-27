@@ -1,10 +1,22 @@
-/* eslint-disable jest/no-standalone-expect */
+/* eslint-disable vitest/no-standalone-expect */
 // above: mitigate ESLint false-positive due to wrapping inside conditional test / it.skip
-import { Chart, InteractionItem, Plugin } from "chart.js";
-import d3Drag, { D3DragEvent } from "d3-drag";
-import d3Selection from "d3-selection";
+import type { InteractionItem, Plugin } from "chart.js";
+import { Chart } from "chart.js";
+import type { D3DragEvent } from "d3-drag";
+import * as d3Drag from "d3-drag";
+import * as d3Selection from "d3-selection";
+import {
+	type Mock,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	test,
+	vi,
+} from "vitest";
 
-import ChartJSDragDataPlugin from "../../dist/test/chartjs-plugin-dragdata-test";
+import ChartJSDragDataPlugin from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import { UNIT_TEST_CHART_TYPES } from "./__utils__/constants";
 import { setupChartInstance, unitTestCategoryAllowed } from "./__utils__/utils";
@@ -37,8 +49,8 @@ const xAxisID = "x",
 			});
 
 			afterEach(() => {
-				jest.restoreAllMocks(); // undo spyOn() calls
-				jest.clearAllMocks(); // clear mocks
+				vi.restoreAllMocks(); // undo spyOn() calls
+				vi.clearAllMocks(); // clear mocks
 			});
 
 			(unitTestCategoryAllowed("pluginRegistration") ? test : it.skip)(
@@ -57,10 +69,8 @@ const xAxisID = "x",
 						chartInstance.canvas,
 					);
 
-					expect(
-						(d3Selection as any as jest.Mock).call,
-					).toHaveBeenCalledExactlyOnceWith(
-						(d3Drag.drag as jest.Mock).mock.results[0].value,
+					expect((d3Selection as any).call).toHaveBeenCalledExactlyOnceWith(
+						(d3Drag.drag as Mock).mock.results[0].value,
 					);
 				},
 			);
@@ -74,13 +84,13 @@ const xAxisID = "x",
 
 					// ensure the chart instance reference is placed in the internal states store
 					plugin.beforeEvent(chartInstance as any);
-					expect(plugin.statesStore.has(chartInstance.id)).toBeTrue();
+					expect(plugin.statesStore.has(chartInstance.id)).toBe(true);
 
 					// destroy the chart
 					chartInstance.destroy();
 
 					// assert that the chart is not kept in the internal states store any more
-					expect(plugin.statesStore.has(chartInstance.id)).not.toBeTrue();
+					expect(plugin.statesStore.has(chartInstance.id)).not.toBe(true);
 				},
 			);
 
@@ -102,7 +112,7 @@ const xAxisID = "x",
 
 					let state = ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!;
 
-					(chartInstance.tooltip as any).update = jest.fn();
+					(chartInstance.tooltip as any).update = vi.fn();
 
 					// first, test when isDragging is false - chartInstance.tooltip.update() should not be called
 					state.isDragging = false;
@@ -129,7 +139,7 @@ const xAxisID = "x",
 				() => {
 					expect(d3Drag.drag).toHaveBeenCalledTimes(1);
 
-					const d3DragContainerFun = (d3Drag.drag as any as jest.Mock).mock
+					const d3DragContainerFun = (d3Drag.drag as any as Mock).mock
 						.results[0].value.container;
 
 					// test if drag()'s return instance's container() method had been called with the canvas instance
@@ -144,12 +154,12 @@ const xAxisID = "x",
 				() => {
 					expect(d3Drag.drag).toHaveBeenCalledTimes(1);
 
-					const d3DragOnFun = (d3Drag.drag as any as jest.Mock).mock.results[0]
-						.value.on;
+					const d3DragOnFun = (d3Drag.drag as any as Mock).mock.results[0].value
+						.on;
 
-					const onDragStartCbMock = jest.fn(),
-						onDragCbMock = jest.fn(),
-						onDragEndCbMock = jest.fn();
+					const onDragStartCbMock = vi.fn(),
+						onDragCbMock = vi.fn(),
+						onDragEndCbMock = vi.fn();
 
 					chartInstance.options.plugins!.dragData = {
 						onDragStart: onDragStartCbMock,
@@ -169,7 +179,7 @@ const xAxisID = "x",
 					);
 					expect(d3DragOnFun).toHaveBeenCalledWith("end", expect.any(Function));
 
-					const calls = (d3DragOnFun as jest.Mock).mock.calls as [
+					const calls = (d3DragOnFun as Mock).mock.calls as [
 						"start" | "drag" | "end",
 						Function,
 					][];
@@ -208,7 +218,7 @@ const xAxisID = "x",
 						element: {} as any,
 					};
 
-					chartInstance.getElementsAtEventForMode = jest.fn(
+					chartInstance.getElementsAtEventForMode = vi.fn(
 						(_e, _mode, _options) => [element],
 					);
 
@@ -223,18 +233,18 @@ const xAxisID = "x",
 					});
 
 					// make update() work without errors
-					chartInstance.update = jest.fn();
+					chartInstance.update = vi.fn();
 
 					// virtual pixel-to-value calculations
 					chartInstance.scales[xAxisID] = {
-						getValueForPixel: jest.fn((pixel) => pixel),
+						getValueForPixel: vi.fn((pixel) => pixel),
 					} as any;
 					chartInstance.scales[yAxisID] = {
-						getValueForPixel: jest.fn((pixel) => pixel),
+						getValueForPixel: vi.fn((pixel) => pixel),
 					} as any;
 					chartInstance.scales[rAxisID] = {
-						getPointPositionForValue: jest.fn((value) => value),
-						getValueForDistanceFromCenter: jest.fn((value) => value),
+						getPointPositionForValue: vi.fn((value) => value),
+						getValueForDistanceFromCenter: vi.fn((value) => value),
 					} as any;
 
 					// TODO: since it is hard to spy on getElement, for now only toString() is checked; this should be reorganized in the future but probably requires more effort

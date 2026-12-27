@@ -1,6 +1,6 @@
-import { ChartType } from "chart.js";
+import type { ChartType } from "chart.js";
 
-import { ArrayItemType } from "../../__utils__/types";
+import type { ArrayItemType } from "../../__utils__/types";
 
 export const UNIT_TEST_CHART_TYPES = [
 	"line",

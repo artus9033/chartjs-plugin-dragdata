@@ -1,11 +1,11 @@
-import { ChartConfiguration } from "chart.js";
+import type { ChartConfiguration } from "chart.js";
 
-import { GenericDragTestParams } from "../../e2e/__fixtures__";
-import { TestSuiteIdentifier } from "../../e2e/__utils__/types";
-import { DatasetPointSpec } from "../testTypes";
+import type { GenericDragTestParams } from "../../e2e/__fixtures__";
+import type { TestSuiteIdentifier } from "../../e2e/__utils__/types";
+import type { DatasetPointSpec } from "../testTypes";
 import Offset2D from "./Offset2D";
 import Point2D from "./Point2D";
-import { AxisSpec } from "./axisSpec";
+import type { AxisSpec } from "./axisSpec";
 
 export type TestScenarioStepsGroup<GroupNameType> = {
 	/** the name of this group of interaction steps */

@@ -1,14 +1,7 @@
-import "../../scripts/setupEnv";
-
 import chokidar from "chokidar";
 import path from "path";
-import { Signale } from "signale";
 
 import { requireUncached } from "./utils";
-
-const signale = new Signale({
-	scope: "Watcher",
-});
 
 const demosSrcDirPath = path.dirname(__filename),
 	testsDataDefFilePath = path.join(
@@ -24,9 +17,9 @@ let bundlerRunning: boolean = false;
 
 function logBundlerResult(success: boolean) {
 	if (success) {
-		signale.log("Bundling finished successfully");
+		console.log("Bundling finished successfully");
 	} else {
-		signale.fatal("Bundling failed");
+		console.error("Bundling failed");
 	}
 
 	console.log();
@@ -38,10 +31,10 @@ function logBundlerResult(success: boolean) {
 		"./bundle",
 	) as typeof import("./bundle");
 
-	signale.info(`Watching for changes in ${demosSrcDirPath}`);
+	console.info(`Watching for changes in ${demosSrcDirPath}`);
 	console.log();
 
-	signale.info("Bundling initially at start");
+	console.info("Bundling initially at start");
 
 	logBundlerResult(await bundle());
 
@@ -55,14 +48,14 @@ function logBundlerResult(success: boolean) {
 			{ ignoreInitial: true },
 		)
 		.on("all", async (event, path) => {
-			signale.log("Event:", event, path);
+			console.log("Event:", event, path);
 
 			if (bundlerRunning) {
-				signale.log("Bundler is already running, skipping this event");
+				console.log("Bundler is already running, skipping this event");
 				return;
 			}
 
-			signale.log("Starting bundler");
+			console.log("Starting bundler");
 
 			bundlerRunning = true;
 

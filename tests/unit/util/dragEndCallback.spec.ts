@@ -1,14 +1,12 @@
-import { Chart, InteractionItem } from "chart.js";
+import type { Chart, InteractionItem } from "chart.js";
+import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 
-// somehow, types for jest-extended matchers in this subdirectory don't work without an explicit import
-import "jest-extended";
-
+import type { PluginConfiguration } from "../../../src";
 import ChartJSDragDataPlugin, {
 	type DragDataEvent,
 	type DragEventCallback,
-	PluginConfiguration,
 	dragEndCallback,
-} from "../../../dist/test/chartjs-plugin-dragdata-test";
+} from "../../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import { setupChartInstance } from "../__utils__/utils";
 
@@ -22,13 +20,10 @@ const rAxisID = "y";
 	? describe
 	: describe.skip)("dragEndCallback", () => {
 	let chartInstance: Chart<"line">;
-	let callback: jest.Mock<
-		ReturnType<DragEventCallback<"line">>,
-		Parameters<DragEventCallback<"line">>
-	>;
+	let callback: Mock<DragEventCallback<"line">>;
 
 	beforeEach(() => {
-		callback = jest.fn();
+		callback = vi.fn();
 
 		chartInstance = setupChartInstance("line", {
 			plugins: {
@@ -53,25 +48,61 @@ const rAxisID = "y";
 		expect(callback).not.toHaveBeenCalled();
 	});
 
-	it("should re-enable the tooltip animation", () => {
+	it("should restore the tooltip animation setting saved when the drag started", () => {
+		const savedTooltipAnimation = { duration: 123 };
 		chartInstance.config.options = {
 			plugins: {
-				tooltip: { animation: {} },
+				// the animation is disabled by getElement when the drag starts
+				tooltip: { animation: false },
 			},
 		};
+		ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!.eventSettings =
+			savedTooltipAnimation;
 
-		const chartUpdateFunctionSpy = jest.spyOn(chartInstance, "update");
+		const chartUpdateFunctionSpy = vi.spyOn(chartInstance, "update");
 
 		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
-		expect(chartInstance.config.options.plugins?.tooltip?.animation).toBe(
-			ChartJSDragDataPlugin.statesStore.get(chartInstance.id)?.eventSettings,
-		);
 
+		expect(chartInstance.config.options.plugins?.tooltip?.animation).toBe(
+			savedTooltipAnimation,
+		);
 		expect(chartUpdateFunctionSpy).toHaveBeenCalledWith("none");
 	});
 
+	it("should end the drag without calling onDragEnd when no point was being dragged", () => {
+		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, {
+			...ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!,
+			element: null,
+			isDragging: true,
+			curIndex: 1,
+		});
+
+		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+		expect(callback).not.toHaveBeenCalled();
+		expect(
+			ChartJSDragDataPlugin.statesStore.get(chartInstance.id),
+		).toMatchObject({ isDragging: false, curIndex: undefined });
+	});
+
+	// regression test for https://github.com/artus9033/chartjs-plugin-dragdata/issues/163
+	it("should apply the magnet even if onDragEnd is not configured", () => {
+		const magnetTo = vi.fn(() => 42);
+		chartInstance.options.plugins!.dragData = { magnet: { to: magnetTo } };
+		ChartJSDragDataPlugin.statesStore.set(chartInstance.id, {
+			...ChartJSDragDataPlugin.statesStore.get(chartInstance.id)!,
+			element: { datasetIndex: 0, index: 1, element: {} as any },
+			isDragging: true,
+		});
+
+		dragEndCallback<"line">({} as DragDataEvent, chartInstance);
+
+		expect(magnetTo).toHaveBeenCalledOnce();
+		expect(chartInstance.data.datasets[0].data[1]).toBe(42);
+	});
+
 	for (const withMagnet of [true, false]) {
-		// eslint-disable-next-line jest/valid-title
+		// eslint-disable-next-line vitest/valid-title
 		describe(withMagnet ? "with magnet" : "without magnet", () => {
 			it("should invoke callback with correct arguments and update isDragging to false", () => {
 				const event = {} as DragDataEvent;

@@ -1,0 +1,11 @@
+{
+	"$schema": "https://unpkg.com/@changesets/config/schema.json",
+	"changelog": [
+		"@changesets/changelog-github",
+		{ "repo": "artus9033/chartjs-plugin-dragdata" }
+	],
+	"commit": false,
+	"access": "public",
+	"baseBranch": "master",
+	"ignore": []
+}

@@ -1,5 +1,6 @@
-import Point2D, { BoundingBox } from "./structures/Point2D";
-import { AxisSpec } from "./structures/axisSpec";
+import type { BoundingBox } from "./structures/Point2D";
+import Point2D from "./structures/Point2D";
+import type { AxisSpec } from "./structures/axisSpec";
 
 /**
  * Calculates the Euclidean distance between two points in a 2D space.

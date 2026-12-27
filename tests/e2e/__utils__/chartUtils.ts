@@ -21,7 +21,7 @@ export async function playwrightGetChartDatasetSamplePixelPosition(
 				let sampleValue =
 						window.testedChart.getDatasetMeta(datasetIndex).data[sampleIndex],
 					x: number = NaN,
-					y: number = NaN;
+					y: number;
 
 				if (typeof sampleValue === "number") {
 					y = 0;

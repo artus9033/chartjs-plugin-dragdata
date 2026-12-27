@@ -5,28 +5,30 @@ pre-push:
   commands:
     packages-audit:
       tags: security
-      run: npm audit
+      run: pnpm audit
 
-    test-unit:
-      tags: test
-      run: npm run test:unit
-
-    test-integration:
-      tags: test
-      run: npm run test:integration
+    check:
+      run: pnpm run check
 
 pre-commit:
   parallel: true
   commands:
     eslint-staged:
-      glob: "*.{js,ts,jsx,tsx}"
-      run: npx eslint {staged_files}
+      glob: "*.{js,mjs,ts,mts,jsx,tsx}"
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    # JS & TS files are formatted by ESLint (eslint-plugin-prettier)
+    prettier-staged:
+      glob: "*.{md,html,css,json,yml}"
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
 
     knip:
-      run: npm run knip
+      run: pnpm run knip
 
 commit-msg:
   parallel: true
   commands:
     commitlint:
-      run: npx commitlint --edit
+      run: pnpm exec commitlint --edit

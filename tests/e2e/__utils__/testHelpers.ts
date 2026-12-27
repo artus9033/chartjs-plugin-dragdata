@@ -5,7 +5,7 @@ import { test } from "playwright-test-coverage";
 import { TestScenarios } from "../../__data__/data";
 import { isTestsConfigWhitelistItemAllowed } from "../../__utils__/testsConfig";
 import { e2ePagesDistDirPath } from "./paths";
-import { TestSuiteIdentifier } from "./types";
+import type { TestSuiteIdentifier } from "./types";
 
 export function describeEachChartType(
 	testGenerator: (
