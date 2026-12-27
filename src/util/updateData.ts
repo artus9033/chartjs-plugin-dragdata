@@ -11,6 +11,7 @@ import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian, calcRadialLinear } from "./calc";
 import { roundValue } from "./roundValue";
 
+/** @internal */
 export function updateData<TType extends ChartType>(
 	event: DragDataEvent,
 	chartInstance: Chart<TType>,

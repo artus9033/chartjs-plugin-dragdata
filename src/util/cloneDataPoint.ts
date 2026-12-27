@@ -2,6 +2,7 @@ import type { ChartType } from "chart.js";
 
 import type { ChartDataItemType } from "../types";
 
+/** @internal */
 export function cloneDataPoint<
 	TType extends ChartType,
 	T = ChartDataItemType<TType>,

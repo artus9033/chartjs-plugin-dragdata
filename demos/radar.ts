@@ -1,6 +1,7 @@
 import Chart from "chart.js/auto";
+import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
 
-import "chartjs-plugin-dragdata";
+Chart.register(ChartJSDragDataPlugin);
 
 export default function (canvas: HTMLCanvasElement) {
 	return new Chart(canvas, {

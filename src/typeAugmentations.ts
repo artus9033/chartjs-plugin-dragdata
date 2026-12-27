@@ -1,5 +1,5 @@
 // not a .d.ts, so that Rollup bundles it with the other sources
-import type { ChartType, Plugin } from "chart.js";
+import type { ChartType } from "chart.js";
 
 import type {
 	DataPointDraggingConfiguration,
@@ -43,7 +43,3 @@ declare module "chart.js" {
 		dragData?: DataPointDraggingConfiguration | false;
 	}
 }
-
-declare const ChartJSDragDataPlugin: Plugin;
-
-export default ChartJSDragDataPlugin;

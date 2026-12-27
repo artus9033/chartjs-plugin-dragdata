@@ -3,8 +3,9 @@ import Chart, { type Plugin } from "chart.js/auto";
 import "chartjs-adapter-date-fns";
 
 import ChartDataLabels from "chartjs-plugin-datalabels";
+import ChartJSDragDataPlugin from "chartjs-plugin-dragdata";
 
-import "chartjs-plugin-dragdata";
+Chart.register(ChartJSDragDataPlugin);
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.parse("2024-04-09");

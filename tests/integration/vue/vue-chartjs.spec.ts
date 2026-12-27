@@ -25,7 +25,6 @@ afterEach(() => {
 			props: {
 				data: genericChartData,
 				options: JsdomTestChartOptions as ChartOptions<"line">,
-				// @ts-expect-error the plugin is typed for every chart type, the prop accepts only Plugin<"line">
 				plugins: [ChartJSDragDataPlugin],
 			},
 		});
@@ -46,7 +45,6 @@ afterEach(() => {
 					scales: { y: { min: 0, max: 50 } },
 					plugins: { dragData: { round: 0, onDragEnd } },
 				},
-				// @ts-expect-error the plugin is typed for every chart type, the prop accepts only Plugin<"line">
 				plugins: [ChartJSDragDataPlugin],
 			},
 			// non-responsive charts take their size from the canvas attributes

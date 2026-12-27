@@ -3,14 +3,21 @@
 	"version": "2.3.1",
 	"description": "Draggable data points for Chart.js",
 	"exports": {
-		"import": "./dist/chartjs-plugin-dragdata.esm.js",
-		"require": "./dist/chartjs-plugin-dragdata.js",
-		"types": "./dist/typeAugmentations.d.ts"
+		"import": {
+			"types": "./dist/index.d.mts",
+			"default": "./dist/chartjs-plugin-dragdata.mjs"
+		},
+		"require": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/chartjs-plugin-dragdata.js"
+		}
 	},
 	"main": "dist/chartjs-plugin-dragdata.js",
-	"module": "dist/chartjs-plugin-dragdata.esm.js",
-	"browser": "dist/chartjs-plugin-dragdata.min.js",
-	"types": "dist/typeAugmentations.d.ts",
+	"module": "dist/chartjs-plugin-dragdata.mjs",
+	"types": "dist/index.d.ts",
+	"unpkg": "dist/chartjs-plugin-dragdata.min.js",
+	"jsdelivr": "dist/chartjs-plugin-dragdata.min.js",
+	"sideEffects": false,
 	"scripts": {
 		"build": "pnpm run rollup:base",
 		"build:no-coverage": "cross-env DISABLE_ISTANBUL_COVERAGE_AT_BUILD=true pnpm run rollup:base",
