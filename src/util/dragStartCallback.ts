@@ -10,6 +10,7 @@ import type {
 import { checkDraggingConfiguration } from "../util/checkDraggingConfiguration";
 import { calcCartesian } from "./calc";
 import { isArcChartType, startArcDrag } from "./calc/arc";
+import { startPolarBoundaryDrag } from "./calc/polarBoundary";
 import { getCursorPosition } from "./getCursorPosition";
 import { getBarValue } from "./objectKey";
 
@@ -34,6 +35,9 @@ export function dragStartCallback<TType extends ChartType>(
 	// the value is only stored to be restored verbatim in dragEndCallback, hence the cast across chart types
 	state.eventSettings = chartInstance.config.options?.plugins?.tooltip
 		?.animation as DragDataState["eventSettings"];
+
+	// dragging a boundary between polar area chart segments (opt-in) takes precedence over dragging a value
+	if (startPolarBoundaryDrag(event, chartInstance, state, probe)) return;
 
 	const interaction = chartInstance.config.options?.interaction,
 		searchMode = interaction?.mode ?? "nearest",

@@ -75,4 +75,5 @@ The returned data point has to have the shape of the dragged one: a number for a
 
 - When `onDragStart` returns `false`, `onDrag` and `onDragEnd` are not called. For a point with dragging [disabled](./configuration), no callback is called.
 - A click on a point, without a move, calls `onDragStart` and `onDragEnd`.
+- Dragging a [boundary of a polar area chart](./chart-types#boundaries-of-polar-area-segments) calls `onBoundaryDragStart`, `onBoundaryDrag` and `onBoundaryDragEnd` instead.
 - `onDrag` may change other points of the chart. They are redrawn together with the dragged one, unless it returns `false`. The [Gantt demo](/demos/#gantt) moves the neighbours of the dragged bar this way.
