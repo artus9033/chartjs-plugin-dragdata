@@ -156,4 +156,19 @@ export const demos: Demo[] = [
 		category: "Radial",
 		load: () => import("./polar"),
 	},
+	{
+		id: "pie",
+		title: "Pie",
+		description:
+			"A drag moves the end of a slice around the centre and changes its value.",
+		category: "Pie and doughnut",
+		load: () => import("./pie"),
+	},
+	{
+		id: "doughnut",
+		title: "Doughnut",
+		description: "Each ring is a dataset, and its slices are dragged alike.",
+		category: "Pie and doughnut",
+		load: () => import("./doughnut"),
+	},
 ];

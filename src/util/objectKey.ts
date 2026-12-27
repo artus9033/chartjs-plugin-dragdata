@@ -54,11 +54,13 @@ function setPath(obj: any, [head, ...rest]: string[], value: unknown): unknown {
  * the chart.js `parsing` option, or its defaults (also for `parsing: false`, i.e. data in the internal format).
  */
 export function getCoordinateKeys(state: DragDataState): string[] {
-	const { xAxisKey = "x", yAxisKey = "y", key = "r" } = state.parsing || {};
+	const { xAxisKey = "x", yAxisKey = "y", key } = state.parsing || {};
 
-	return state.type === "radar" || state.type === "polarArea"
-		? [key]
-		: [xAxisKey, yAxisKey];
+	if (state.type === "radar" || state.type === "polarArea") return [key ?? "r"];
+	if (state.type === "pie" || state.type === "doughnut")
+		return [key ?? "value"];
+
+	return [xAxisKey, yAxisKey];
 }
 
 /**
