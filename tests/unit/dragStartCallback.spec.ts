@@ -312,6 +312,28 @@ const HIT_ITEM: InteractionItem = {
 			expect(getDragState(chart).floatingBar).toBe(true);
 		});
 
+		it("remembers the floating bar's interval, the value under the cursor & the end closer to it", () => {
+			const chart = setupBarChart([
+				{
+					data: [
+						[1, 5],
+						[6, 2],
+						[3, 17],
+					],
+				},
+			]);
+			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 1 }]);
+
+			dragStartCallback(DUMMY_EVENT, chart);
+
+			expect(getDragState(chart)).toMatchObject({
+				floatingBarInitInterval: [6, 2],
+				floatingBarGrabValue: CURSOR_VALUE,
+				// 15 is closer to 6 than to 2
+				floatingBarEnd: 0,
+			});
+		});
+
 		it("does not treat regular bars as floating bars", () => {
 			const chart = setupBarChart([{ data: [1, 2, 3] }]);
 			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 0, index: 1 }]);
@@ -321,27 +343,40 @@ const HIT_ITEM: InteractionItem = {
 			expect(getDragState(chart).floatingBar).toBe(false);
 		});
 
-		// BUG: floating-bar detection samples `datasets[0].data[0]` instead of the dragged dataset,
-		// so a floating-bar dataset that is not the first dataset is dragged like a regular bar
-		it.fails(
-			"detects floating bars in the dragged dataset, even if it is not the first one",
-			() => {
-				const chart = setupBarChart([
-					{ data: [1, 2, 3] },
-					{
-						data: [
-							[1, 5],
-							[2, 6],
-							[3, 7],
-						],
-					},
-				]);
-				mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 1, index: 1 }]);
+		it("detects floating bars in the dragged dataset, even if it is not the first one", () => {
+			const chart = setupBarChart([
+				{ data: [1, 2, 3] },
+				{
+					data: [
+						[1, 5],
+						[2, 6],
+						[3, 7],
+					],
+				},
+			]);
+			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 1, index: 1 }]);
 
-				dragStartCallback(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 
-				expect(getDragState(chart).floatingBar).toBe(true);
-			},
-		);
+			expect(getDragState(chart).floatingBar).toBe(true);
+		});
+
+		it("does not treat the regular bars of a chart whose first dataset has floating bars as floating bars", () => {
+			const chart = setupBarChart([
+				{
+					data: [
+						[1, 5],
+						[2, 6],
+						[3, 7],
+					],
+				},
+				{ data: [1, 2, 3] },
+			]);
+			mockHitTest(chart, [{ ...HIT_ITEM, datasetIndex: 1, index: 1 }]);
+
+			dragStartCallback(DUMMY_EVENT, chart);
+
+			expect(getDragState(chart).floatingBar).toBe(false);
+		});
 	});
 });

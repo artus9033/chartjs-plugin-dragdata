@@ -97,6 +97,14 @@ export const demos: Demo[] = [
 		load: () => import("./bar-floating-horizontal"),
 	},
 	{
+		id: "bar-floating-move",
+		title: "Moving floating bars",
+		description:
+			'With `floatingBarMode: "move"`, a drag moves the whole bar, which keeps its length.',
+		category: "Bar",
+		load: () => import("./bar-floating-move"),
+	},
+	{
 		id: "gantt",
 		title: "Gantt chart",
 		description:
