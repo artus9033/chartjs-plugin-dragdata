@@ -46,6 +46,14 @@ export const demos: Demo[] = [
 		load: () => import("./line-linear-custom-interaction"),
 	},
 	{
+		id: "line-zoom",
+		title: "With chartjs-plugin-zoom",
+		description:
+			"A drag that starts on a point moves it. Any other drag is left to chartjs-plugin-zoom, which zooms in. A double click resets the zoom.",
+		category: "Line",
+		load: () => import("./line-zoom"),
+	},
+	{
 		id: "bar",
 		title: "Vertical bars",
 		description: "Grab a bar: its end follows the cursor.",
