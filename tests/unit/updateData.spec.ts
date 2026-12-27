@@ -18,7 +18,7 @@ const DATASET_INDEX = 0,
 
 /**
  * Sets up a chart, starts dragging point {@link POINT_INDEX} of dataset {@link DATASET_INDEX}
- * & makes the cursor translate to the value returned by `cursorValue()` on the y-axis.
+ * & makes the cursor translate to the value returned by `cursorValue()` on both axes.
  */
 function setupDragInProgress<TType extends ChartType>(
 	chartType: TType,
@@ -35,10 +35,9 @@ function setupDragInProgress<TType extends ChartType>(
 	});
 
 	if (chart.scales.y) {
-		vi.spyOn(chart.scales.x, "getValueForPixel").mockReturnValue(0);
-		vi.spyOn(chart.scales.y, "getValueForPixel").mockImplementation(
-			() => cursorValue,
-		);
+		for (const scale of [chart.scales.x, chart.scales.y]) {
+			vi.spyOn(scale, "getValueForPixel").mockImplementation(() => cursorValue);
+		}
 	}
 
 	mockHitTest(chart, [
@@ -206,6 +205,32 @@ function setupDragInProgress<TType extends ChartType>(
 
 			expect(draggedValue()).toBe(14.1);
 		});
+
+		it.each([
+			// [indexAxis, round]: the value axis gets 1 decimal place, the other one 0
+			["x", { x: 0, y: 1 }],
+			["y", { x: 1, y: 0 }],
+		] as const)(
+			"rounds the new value with the value axis' per-axis `round` (indexAxis: %s)",
+			(indexAxis, round) => {
+				const { startDragAt, dragTo, draggedValue } = setupDragInProgress(
+					"bar",
+					[12, 10, 30],
+					{
+						indexAxis,
+						scales: { x: { stacked: true }, y: { stacked: true } },
+						plugins: { dragData: { round, dragX: true } },
+					},
+				);
+
+				// grab the bar 3 units above its value, so that the result is a subtraction of floats
+				startDragAt(13.04);
+				dragTo(18.06);
+
+				// 18.1 - 3 = 15.100000000000001 without the final rounding
+				expect(draggedValue()).toBe(15.1);
+			},
+		);
 	});
 
 	describe.each(["radar", "polarArea"] as const)("%s charts", (chartType) => {

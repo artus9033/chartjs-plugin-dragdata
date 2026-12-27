@@ -23,6 +23,26 @@ new Chart(canvas, {
 
 Values are rounded during the drag, on both axes, before `onDrag` is called.
 
+To round each axis differently, pass an object. An axis left out of it is not rounded:
+
+```ts
+new Chart(canvas, {
+	type: "scatter",
+	data,
+	options: {
+		plugins: {
+			dragData: {
+				dragX: true,
+				// whole numbers along the x-axis, one decimal place along the y-axis
+				round: { x: 0, y: 1 },
+			},
+		},
+	},
+});
+```
+
+`x` and `y` are the horizontal and the vertical direction, not scale ids: every y-axis of a chart uses `y`, and the values of [horizontal bars](./chart-types#bar-charts) use `x`. The values of radar and polar area charts use `r`.
+
 ## Magnet
 
 `magnet.to` is called once, when the drag ends, also after a click on a point without a move. It receives the data point and returns the one to store instead:
