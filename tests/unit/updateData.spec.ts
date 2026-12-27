@@ -1,7 +1,7 @@
 import type { ChartType } from "chart.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getElement, updateData } from "../../src";
+import { dragStartCallback, updateData } from "../../src";
 import { isTestsConfigWhitelistItemAllowed } from "../__utils__/testsConfig";
 import {
 	getDragState,
@@ -54,7 +54,7 @@ function setupDragInProgress<TType extends ChartType>(
 		/** simulates pressing the pointer over the dragged point, with the cursor at `value` */
 		startDragAt(value: number) {
 			cursorValue = value;
-			getElement(DUMMY_EVENT, chart);
+			dragStartCallback(DUMMY_EVENT, chart);
 		},
 		/** simulates moving the pointer, so that the cursor is at `value` */
 		dragTo(value: number) {

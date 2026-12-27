@@ -98,7 +98,7 @@ export function dragBetweenPixels(
 		button: 0,
 		bubbles: true,
 		cancelable: true,
-		// the Window instance (D3 listens to it for moves): in Vitest's jsdom environment the global `window` is not one
+		// the Window instance (the plugin listens to it for moves): in Vitest's jsdom environment the global `window` is not one
 		view: jsdom.window,
 	});
 
@@ -117,4 +117,40 @@ export function dragBetweenPixels(
 	}
 
 	fireEvent.mouseUp(window, mouseEventInit(end.x, end.y));
+}
+
+/**
+ * Dispatches a touch event on the canvas of the chart. jsdom does not implement the Touch constructor,
+ * so the touches are plain objects.
+ *
+ * @param changedTouch the finger that the event is about, in canvas pixels
+ * @param otherTouches the other fingers on the screen, listed before it in `touches`
+ */
+export function fireTouchEvent(
+	chart: Chart,
+	type: "touchstart" | "touchmove" | "touchend",
+	changedTouch: { identifier: number; x: number; y: number },
+	otherTouches: { identifier: number; x: number; y: number }[] = [],
+) {
+	const toTouch = ({ identifier, x, y }: typeof changedTouch) => ({
+		identifier,
+		clientX: x,
+		clientY: y,
+		target: chart.canvas,
+	});
+	const toTouchList = (touches: ReturnType<typeof toTouch>[]) =>
+		Object.assign(touches, { item: (i: number) => touches[i] ?? null });
+
+	const event = new Event(type, { bubbles: true, cancelable: true });
+	Object.defineProperty(event, "changedTouches", {
+		value: toTouchList([toTouch(changedTouch)]),
+	});
+	Object.defineProperty(event, "touches", {
+		value: toTouchList([
+			...otherTouches.map(toTouch),
+			...(type === "touchend" ? [] : [toTouch(changedTouch)]),
+		]),
+	});
+
+	chart.canvas.dispatchEvent(event);
 }
